@@ -10,7 +10,8 @@ import { AmountKeypad } from '../ui/amount-keypad';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
 import { FormError, Switch } from '../ui/field';
-import { ChevronLeftIcon, ChevronRightIcon, EyeOffIcon, RenameIcon, SnoozeIcon, TrashIcon } from '../ui/icons';
+import { ChevronLeftIcon, EyeOffIcon, RenameIcon, SnoozeIcon, TrashIcon } from '../ui/icons';
+import { ListRow } from '../ui/list';
 import { Pill } from '../ui/pill';
 import { ProgressRing } from '../ui/progress-ring';
 import { SHEET_ROUND_BUTTON, Sheet } from '../ui/sheet';
@@ -36,29 +37,6 @@ function Card({ title, children, className }: { title?: string; children: ReactN
   );
 }
 
-/** A Balance row: a label and an amount, and "›" when it opens a page. */
-function BalanceRow({ label, children, onClick }: { label: string; children: ReactNode; onClick?: () => void }) {
-  const content = (
-    <>
-      <span className="flex-1 text-[17px]">{label}</span>
-      <span className="text-[17px] font-semibold tabular-nums">{children}</span>
-      {onClick && <ChevronRightIcon aria-hidden="true" className="size-5 text-muted" />}
-    </>
-  );
-  const row = 'flex min-h-[3.25rem] w-full items-center gap-3 py-2 text-left';
-  return (
-    <li className="border-line [&+&]:border-t">
-      {onClick ? (
-        <button type="button" onClick={onClick} className={row}>
-          {content}
-        </button>
-      ) : (
-        <div className={row}>{content}</div>
-      )}
-    </li>
-  );
-}
-
 /** Spec §5.1: what makes up Available this month (Carry + Assigned + Activity), each opening what it is about. */
 function BalanceCard({ view, category, go }: { view: BudgetMonthDto; category: BudgetCategoryDto; go: (page: Page) => void }) {
   const uncategorized = category.kind === 'uncategorized';
@@ -66,25 +44,24 @@ function BalanceCard({ view, category, go }: { view: BudgetMonthDto; category: B
   const need = category.needToPayInFull;
   return (
     <Card title="Balance">
-      <ul>
+      <ul className="divide-y divide-line">
         {!uncategorized && (
-          <BalanceRow label={`From ${short(addMonths(view.month, -1))}`}>{formatMoney(category.carry)}</BalanceRow>
+          <ListRow label={`From ${short(addMonths(view.month, -1))}`} value={formatMoney(category.carry)} />
         )}
         {!uncategorized && (
-          <BalanceRow label={`Assigned for ${short(view.month)}`} onClick={() => go('assign')}>
-            {formatMoney(category.assigned)}
-          </BalanceRow>
+          <ListRow label={`Assigned for ${short(view.month)}`} value={formatMoney(category.assigned)} onClick={() => go('assign')} />
         )}
-        <BalanceRow label={`Activity in ${short(view.month)}`} onClick={() => go('activity')}>
-          {formatMoney(category.activity)}
-        </BalanceRow>
-        <BalanceRow label="Available" onClick={uncategorized ? undefined : () => go('move')}>
-          <Pill tone={category.pill}>{formatMoney(category.available)}</Pill>
-        </BalanceRow>
+        <ListRow label={`Activity in ${short(view.month)}`} value={formatMoney(category.activity)} onClick={() => go('activity')} />
+        <ListRow
+          label="Available"
+          value={<Pill tone={category.pill}>{formatMoney(category.available)}</Pill>}
+          onClick={uncategorized ? undefined : () => go('move')}
+        />
         {need !== null && (
-          <BalanceRow label={need > 0 ? 'Needed to pay in full' : 'Enough to pay the card in full'}>
-            {need > 0 ? formatMoney(need) : ''}
-          </BalanceRow>
+          <ListRow
+            label={need > 0 ? 'Needed to pay in full' : 'Enough to pay the card in full'}
+            value={need > 0 ? formatMoney(need) : undefined}
+          />
         )}
       </ul>
       {hint && (category.available < 0 || uncategorized) && (
