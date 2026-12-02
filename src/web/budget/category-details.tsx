@@ -328,10 +328,7 @@ interface CategoryDetailsSheetProps {
  * away (deleted, undone).
  */
 export function CategoryDetailsSheet({ view, categoryId, onClose }: CategoryDetailsSheetProps) {
-  const [page, setPage] = useState<{ categoryId: string | null; page: Page }>({ categoryId, page: 'details' });
-  // Another category (or the sheet reopening) starts on its details again.
-  const current = page.categoryId === categoryId ? page.page : 'details';
-  const go = (next: Page) => setPage({ categoryId, page: next });
+  const [current, go] = useState<Page>('details');
   const category = categoryId === null ? null : findCategory(view, categoryId);
   const group = category ? (view.groups.find((g) => g.categories.some((c) => c.id === category.id)) ?? null) : null;
   return (

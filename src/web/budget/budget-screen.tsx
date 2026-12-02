@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { BudgetMonthDto } from '../../shared/api/budget';
 import { api, ApiError, unwrap } from '../lib/api';
 import { errorMessage } from '../lib/commands';
@@ -185,11 +185,9 @@ function PlanMenu({ month, groupIds, collapsed, bars, hasNote, onNote }: PlanMen
 }
 
 /** The sticky top bar's height, for the group bands to stick under it. */
-function useHeight<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+function useHeight() {
   const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const element = ref.current;
+  const ref = useCallback((element: HTMLElement | null) => {
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
     observer.observe(element);
@@ -223,7 +221,7 @@ export function BudgetScreen({ month, filter, onMonthChange, onFilterChange }: B
   const [open, setOpen] = useState<Open>(null);
   const collapsed = useCollapsedGroups();
   const bars = useHideProgressBars();
-  const bar = useHeight<HTMLDivElement>();
+  const bar = useHeight();
   const view = query.data;
   const assign = useAssignMode(view);
   const close = () => setOpen(null);
@@ -287,7 +285,8 @@ export function BudgetScreen({ month, filter, onMonthChange, onFilterChange }: B
           <Sheet open={open?.type === 'rta'} onClose={close} title="Ready to Assign">
             <RtaSheetContent view={view} onDone={close} />
           </Sheet>
-          <CategoryDetailsSheet view={view} categoryId={categoryOf('details')} onClose={close} />
+          {/* A new key each time it opens, so it starts on the details again. */}
+          <CategoryDetailsSheet key={categoryOf('details') ?? 'closed'} view={view} categoryId={categoryOf('details')} onClose={close} />
           <Sheet open={moving !== null} onClose={close} title={moving && moving.available < 0 ? `Cover ${moving.name}` : `Move Money: ${moving?.name ?? ''}`}>
             {moving && <MoveMoneyForm view={view} category={moving} onDone={close} />}
           </Sheet>

@@ -164,6 +164,15 @@ export function AssignPanel({ view, mode, category, onAutoAssign, onMoveMoney, o
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Toasts (Undo) show above the panel rather than over the keypad.
+  useEffect(() => {
+    const height = panel.current?.offsetHeight ?? 0;
+    document.documentElement.style.setProperty('--toast-bottom', `${height + 8}px`);
+    return () => {
+      document.documentElement.style.removeProperty('--toast-bottom');
+    };
+  }, []);
+
   // Keep the row being edited in sight above the panel.
   useEffect(() => {
     const row = document.querySelector('[data-active]');

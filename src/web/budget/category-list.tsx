@@ -162,7 +162,7 @@ interface GroupSectionProps extends RowContext {
 function GroupSection({ group, collapsed, onToggle, stickyTop, ...row }: GroupSectionProps) {
   return (
     <section aria-label={group.name}>
-      <h3 className="sticky z-10" style={{ top: stickyTop }}>
+      <h3 className="sticky z-10" style={{ top: `calc(var(--offline-banner-height, 0px) + ${stickyTop}px)` }}>
         <button type="button" aria-expanded={!collapsed} onClick={onToggle} className={BAND}>
           <ChevronDownIcon
             strokeWidth={2.5}
@@ -191,7 +191,7 @@ function HiddenSection({ hidden, stickyTop, ...row }: RowContext & { hidden: Hid
   const count = `${hidden.length} hidden ${hidden.length === 1 ? 'category' : 'categories'}`;
   return (
     <section aria-label="Hidden categories">
-      <h3 className="sticky z-10" style={{ top: stickyTop }}>
+      <h3 className="sticky z-10" style={{ top: `calc(var(--offline-banner-height, 0px) + ${stickyTop}px)` }}>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={BAND}>
           <ChevronDownIcon strokeWidth={2.5} className={cx('size-5 shrink-0 transition-transform', !open && '-rotate-90')} />
           <span className="flex-1 text-[18px] font-semibold">Hidden</span>

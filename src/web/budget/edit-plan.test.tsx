@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { budgetGroup, monthlyTarget, sampleBudget } from '../test/budget-fixtures';
+import { budgetGroup, monthlyTarget, monthOfPath, sampleBudget } from '../test/budget-fixtures';
 import { fakeApi, json, undoStack, writes } from '../test/fake-api';
 import { renderApp, SIGNED_IN } from '../test/render';
 import { reorderedIds, reorderOnDragEnd } from './reorder';
@@ -75,6 +75,24 @@ describe('Edit Plan', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('heading', { name: 'Edit Plan' })).toBeNull();
     expect(screen.getByTestId('rta-banner')).toBeInTheDocument();
+  });
+
+  it("says what next month's targets could cost, only when it differs", async () => {
+    // December 2026 has five Tuesdays: Groceries needs 1 750 zł instead of 1 400 zł.
+    await openEditPlan({
+      'GET /api/budget/:month': (request) => ({ body: { ...budget(), month: monthOfPath(request.path) } }),
+    });
+    expect(await screen.findByTestId('next-month-targets')).toHaveTextContent(
+      'Next month’s targets could increase to 4 000,00 zł',
+    );
+  });
+
+  it('opens the target form from "+ Add Target"', async () => {
+    await openEditPlan();
+    expect(screen.queryByTestId('next-month-targets')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Add a target to Fun money' }));
+    expect(within(sheet()).getByRole('tab', { name: 'Target' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(sheet()).getByRole('button', { name: 'Save target' })).toBeInTheDocument();
   });
 
   it('invites to add a group while there is none', async () => {

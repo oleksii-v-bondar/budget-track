@@ -33,7 +33,7 @@ interface ScreenHeaderProps {
   /** Stays in the bar under its buttons while the page scrolls (the Plan's Ready to Assign). */
   below?: ReactNode;
   /** The sticky bar, e.g. to measure its height. */
-  barRef?: Ref<HTMLDivElement>;
+  barRef?: Ref<HTMLElement>;
 }
 
 /**
@@ -48,7 +48,7 @@ export function ScreenHeader({ title, left, center, actions, more, below, barRef
       <header
         ref={barRef}
         className={cx(
-          'sticky top-0 z-20 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 transition-colors duration-200',
+          'sticky top-(--offline-banner-height,0px) z-20 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 transition-colors duration-200',
           scrolled && 'bg-page/75 shadow-[0_1px_0_rgb(255_255_255/0.06)] backdrop-blur-xl',
         )}
       >

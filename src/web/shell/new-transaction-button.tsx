@@ -43,12 +43,15 @@ export function NewTransactionButton() {
           data-collapsed={collapsed || undefined}
           onClick={() => setOpen(true)}
           className={cx(
-            'pointer-events-auto flex h-[2.9rem] items-center justify-center gap-2 overflow-hidden rounded-full bg-glass text-[17px] font-semibold whitespace-nowrap text-white shadow-[0_8px_28px_rgb(0_0_0/0.5)] ring-1 ring-white/12 backdrop-blur-xl transition-all duration-200 hover:bg-white/15',
-            collapsed ? 'w-[2.9rem]' : 'w-[11.75rem]',
+            'pointer-events-auto flex h-[2.9rem] items-center gap-2 overflow-hidden rounded-full bg-glass text-[17px] font-semibold whitespace-nowrap text-white shadow-[0_8px_28px_rgb(0_0_0/0.5)] ring-1 ring-white/12 backdrop-blur-xl transition-all duration-200 hover:bg-white/15',
+            // The "+" stays put on the left while the pill shrinks to a circle around it.
+            collapsed ? 'w-[2.9rem] pl-[0.7rem]' : 'w-[11.25rem] pl-7',
           )}
         >
           <PlusIcon className="size-6 shrink-0" />
-          <span className={cx('transition-opacity duration-150', collapsed ? 'hidden' : 'inline')}>Transaction</span>
+          <span className={cx('transition-opacity duration-200', collapsed && 'opacity-0')}>
+            Transaction
+          </span>
         </button>
       </div>
       <Sheet open={open} onClose={close} title="New transaction" size="full">
