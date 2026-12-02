@@ -16,7 +16,7 @@ async function openWizard(routes: Parameters<typeof fakeApi>[0]) {
   const app = renderApp('/accounts');
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: 'Add account' }));
-  return { ...server, ...app, user, sheet: screen.getByRole('dialog', { name: 'Add account' }) };
+  return { ...server, ...app, user, sheet: screen.getByRole('dialog', { name: 'Add Account' }) };
 }
 
 const posts = (requests: { method: string; body: unknown }[]) => requests.filter((r) => r.method === 'POST').map((r) => r.body);

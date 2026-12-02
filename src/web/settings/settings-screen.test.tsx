@@ -6,26 +6,66 @@ import { fakeApi, writes } from '../test/fake-api';
 import { account } from '../test/ledger-fixtures';
 import { renderApp, SIGNED_IN } from '../test/render';
 
-async function openSettings(routes: Parameters<typeof fakeApi>[0] = {}, path = '/settings') {
+async function openSettings(routes: Parameters<typeof fakeApi>[0] = {}, path = '/settings/bank') {
   const server = fakeApi({ ...SIGNED_IN, ...routes });
   const app = renderApp(path);
-  await screen.findByRole('heading', { name: 'Settings' });
+  const heading = { '/settings': 'Settings', '/settings/plan': 'Plan Settings' }[path] ?? 'Bank Connections';
+  await screen.findByRole('heading', { name: heading });
   return { ...server, ...app, user: userEvent.setup() };
 }
 
 describe('settings', () => {
-  it('signs out this device', async () => {
-    const { user, history, requests } = await openSettings({ 'POST /api/auth/logout': { body: { ok: true } } });
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+  it('lists the plan and the account, and opens Plan Settings and the bank connections', async () => {
+    const { user, history } = await openSettings({}, '/settings');
+    expect(screen.getByRole('list', { name: 'Current Plan' })).toHaveTextContent('Plan Settings');
+    expect(screen.getByText(/^App Version \d+\.\d+\.\d+$/)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Manage Bank Connections' }));
+    expect(await screen.findByRole('heading', { name: 'Bank Connections' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Back to Settings' }));
+    await user.click(await screen.findByRole('link', { name: 'Plan Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Plan Settings' })).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/settings/plan');
+  });
+
+  it('shows the currency and formats, and sets the expected monthly income', async () => {
+    let income: number | null = null;
+    const { user, requests } = await openSettings(
+      {
+        'GET /api/budget/settings': () => ({ body: { expectedMonthlyIncome: income } }),
+        'PUT /api/budget/settings': (request) => {
+          income = (request.body as { expectedMonthlyIncome: number | null }).expectedMonthlyIncome;
+          return { body: { expectedMonthlyIncome: income } };
+        },
+      },
+      '/settings/plan',
+    );
+    expect(screen.getByRole('list', { name: 'Currency and number format' })).toHaveTextContent(
+      'CurrencyPolish Zloty - PLNNumber Format123 456,78',
+    );
+    const row = await screen.findByRole('button', { name: /^Expected Monthly Income/ });
+    await waitFor(() => expect(row).toHaveTextContent('Expected Monthly IncomeNot set'));
+    await user.click(row);
+    const sheet = screen.getByRole('dialog', { name: 'Monthly Income' });
+    for (const key of ['5', '0', '0', '0']) await user.click(within(sheet).getByRole('button', { name: key }));
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(row).toHaveTextContent(/^Expected Monthly Income5\s000,00\szł$/));
+    expect(writes(requests)).toEqual([
+      { method: 'PUT', path: '/api/budget/settings', body: { expectedMonthlyIncome: 500_000 } },
+    ]);
+  });
+
+  it('logs out this device', async () => {
+    const { user, history, requests } = await openSettings({ 'POST /api/auth/logout': { body: { ok: true } } }, '/settings');
+    await user.click(screen.getByRole('button', { name: 'Log Out' }));
     await waitFor(() => expect(history.location.pathname).toBe('/login'));
     expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/auth/logout']);
     expect(await screen.findByLabelText('Username')).toBeInTheDocument();
   });
 
-  it('cannot sign out while offline', async () => {
+  it('cannot log out while offline', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    await openSettings();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeDisabled();
+    await openSettings({}, '/settings');
+    expect(screen.getByRole('button', { name: 'Log Out' })).toBeDisabled();
   });
 });
 
@@ -65,13 +105,14 @@ describe('bank connections', () => {
   const connected: BankStatus = { configured: true, connections: [pkoBank, revolut] };
   const banks = { aspsps: [{ name: 'Alior Bank' }, { name: 'PKO BP' }, { name: 'Revolut' }] };
 
-  it('is hidden until the server is configured for it', async () => {
+  it('says so until the server is configured for it', async () => {
     await openSettings({ 'GET /api/bank/status': { body: { configured: false, connections: [] } } });
-    expect(screen.queryByRole('heading', { name: 'Bank connections' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Bank connections aren’t set up on this server.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect bank' })).toBeNull();
   });
 
   it('picks a bank to connect from a searchable sheet, and reports a failed connection', async () => {
-    const { user, requests } = await openSettings(
+    const { user, requests, history } = await openSettings(
       {
         'GET /api/bank/status': { body: { configured: true, connections: [pkoBank] } },
         'GET /api/accounts': { body: { accounts: [pko] } },
@@ -79,6 +120,7 @@ describe('bank connections', () => {
       },
       '/settings?bank=error',
     );
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/bank'));
     expect(await screen.findByText("The bank wasn't connected. Try again.")).toBeInTheDocument();
     expect(requests.some((r) => r.path === '/api/bank/aspsps')).toBe(false);
 

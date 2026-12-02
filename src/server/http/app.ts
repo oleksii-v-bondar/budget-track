@@ -18,6 +18,7 @@ import type { FxRates } from '../fx/fx-rates';
 import { fxRoutes } from '../fx/fx-routes';
 import type { Logger } from '../logger';
 import { payeeRoutes } from '../payees/payee-routes';
+import { reportRoutes } from '../reports/report-routes';
 import { scheduledRoutes } from '../scheduled/scheduled-routes';
 import { transactionRoutes } from '../transactions/transaction-routes';
 import type { AppEnv } from './env';
@@ -84,7 +85,8 @@ export function createApp(deps: AppDeps) {
     .route('/api/transactions', transactionRoutes(deps))
     .route('/api/scheduled', scheduledRoutes(deps))
     .route('/api/fx', fxRoutes(deps))
-    .route('/api/bank', bankRoutes(deps));
+    .route('/api/bank', bankRoutes(deps))
+    .route('/api/reports', reportRoutes(deps));
 
   // Outside the chain above, so the RPC type (App) has only API routes; every API route matches first.
   app.get('*', serveWeb(deps.config.webDir, deps.logger));

@@ -8,7 +8,9 @@ import { formatMoney } from '../lib/format';
 import { rateInput } from '../lib/fx';
 import { AmountField, readAmount } from '../ui/amount-field';
 import { Button } from '../ui/button';
+import { cx } from '../ui/cx';
 import { FormError, TextField } from '../ui/field';
+import { FIELD_CARD, SHEET_BUTTON } from './sheet-styles';
 
 interface Values {
   name: string;
@@ -45,6 +47,12 @@ export function accountChanges(account: AccountDto, values: Values): UpdateAccou
 }
 
 type Confirm = 'close' | 'delete' | null;
+
+/** Category Details' wide dark pills: Close, Reopen and Delete. */
+const WIDE = cx(
+  SHEET_BUTTON,
+  'flex w-full items-center justify-center rounded-full bg-raised font-semibold hover:bg-white/10',
+);
 
 /**
  * Spec §10 "Accounts": edit the name, note and a credit account's minimum payment; close (only at a zero balance, otherwise after
@@ -91,40 +99,56 @@ export function AccountSettings({ account, onDone, onDeleted }: { account: Accou
   return (
     <div className="flex flex-col gap-6">
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <TextField label="Name" value={values.name} onChange={(e) => set({ name: e.target.value })} error={fieldError('name')} />
-        <TextField label="Note" value={values.note} onChange={(e) => set({ note: e.target.value })} error={fieldError('note')} />
-        {hasMinPayment(account) && (
-          <AmountField
-            label="Minimum payment"
-            currency={account.currency}
-            value={values.minPayment}
-            onChange={(minPayment) => set({ minPayment })}
-            error={fieldError('minPayment')}
-          />
-        )}
+        <div className={FIELD_CARD}>
+          <TextField label="Name" value={values.name} onChange={(e) => set({ name: e.target.value })} error={fieldError('name')} />
+          <TextField label="Note" value={values.note} onChange={(e) => set({ note: e.target.value })} error={fieldError('note')} />
+          {hasMinPayment(account) && (
+            <AmountField
+              label="Minimum payment"
+              currency={account.currency}
+              value={values.minPayment}
+              onChange={(minPayment) => set({ minPayment })}
+              error={fieldError('minPayment')}
+            />
+          )}
+        </div>
         <FormError message={saveErrors.form} />
-        <Button type="submit" mutating busy={save.isPending} block>
+        <Button type="submit" mutating busy={save.isPending} block className={SHEET_BUTTON}>
           Save
         </Button>
       </form>
 
-      <section aria-label="Close or delete" className="flex flex-col gap-3 border-t border-line pt-4">
+      <section aria-label="Close or delete" className="flex flex-col gap-3">
         <FormError message={formErrorsOf(actionError, ['fxRate']).form} />
         {account.closed ? (
-          <Button variant="secondary" mutating busy={reopen.isPending} block onClick={() => reopen.mutate(undefined, { onSuccess: onDone })}>
+          <Button
+            variant="ghost"
+            mutating
+            busy={reopen.isPending}
+            block
+            className={cx(WIDE, 'hover:bg-white/10')}
+            onClick={() => reopen.mutate(undefined, { onSuccess: onDone })}
+          >
             Reopen account
           </Button>
         ) : confirm === 'close' ? (
           account.balance.working === 0 ? (
-            <>
-              <p className="text-muted">It moves to Closed accounts and takes no new transactions. You can reopen it.</p>
-              <Button variant="danger" mutating busy={close.isPending} block onClick={() => close.mutate(undefined, { onSuccess: onDone })}>
+            <div className={FIELD_CARD}>
+              <p className="text-gray-300">It moves to Closed accounts and takes no new transactions. You can reopen it.</p>
+              <Button
+                variant="danger"
+                mutating
+                busy={close.isPending}
+                block
+                className={SHEET_BUTTON}
+                onClick={() => close.mutate(undefined, { onSuccess: onDone })}
+              >
                 Close account
               </Button>
-            </>
+            </div>
           ) : (
-            <>
-              <p className="text-muted">
+            <div className={FIELD_CARD}>
+              <p className="text-gray-300">
                 The balance is {formatMoney(account.balance.working, account.currency)}. An account closes only at 0: a
                 reconciliation adjustment of {formatMoney(-account.balance.working, account.currency)} can bring it
                 there (the cleared transactions become reconciled).
@@ -144,30 +168,38 @@ export function AccountSettings({ account, onDone, onDeleted }: { account: Accou
                 mutating
                 busy={adjustAndClose.isPending}
                 block
+                className={SHEET_BUTTON}
                 onClick={() => adjustAndClose.mutate(fxRate, { onSuccess: onDone })}
               >
                 Adjust to 0 and close
               </Button>
-            </>
+            </div>
           )
         ) : (
-          <Button variant="secondary" block onClick={() => setConfirm('close')}>
+          <button type="button" className={cx(WIDE, 'text-brand')} onClick={() => setConfirm('close')}>
             Close account
-          </Button>
+          </button>
         )}
         {confirm === 'delete' ? (
-          <>
-            <p className="text-muted">
+          <div className={FIELD_CARD}>
+            <p className="text-gray-300">
               Only an account with nothing but its starting balance can be deleted; otherwise close it.
             </p>
-            <Button variant="danger" mutating busy={remove.isPending} block onClick={() => remove.mutate(undefined, { onSuccess: onDeleted })}>
+            <Button
+              variant="danger"
+              mutating
+              busy={remove.isPending}
+              block
+              className={SHEET_BUTTON}
+              onClick={() => remove.mutate(undefined, { onSuccess: onDeleted })}
+            >
               Delete account
             </Button>
-          </>
+          </div>
         ) : (
-          <Button variant="ghost" block className="text-red-400" onClick={() => setConfirm('delete')}>
+          <button type="button" className={cx(WIDE, 'text-red-400')} onClick={() => setConfirm('delete')}>
             Delete account
-          </Button>
+          </button>
         )}
       </section>
     </div>

@@ -100,6 +100,7 @@ describe('route guard', () => {
         'DELETE /api/scheduled/:id',
         'POST /api/scheduled/:id/enter-now',
         'POST /api/scheduled/:id/skip',
+        'GET /api/reports',
       ]),
     );
 

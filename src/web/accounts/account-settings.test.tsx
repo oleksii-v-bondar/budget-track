@@ -15,7 +15,8 @@ async function openSettings(owner: AccountDto, routes: Parameters<typeof fakeApi
   });
   const app = renderApp(`/accounts/${owner.id}`);
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: 'Edit account' }));
+  await user.click(await screen.findByRole('button', { name: /Working Balance/ }));
+  await user.click(screen.getByRole('button', { name: 'Edit account' }));
   return { ...server, ...app, user, sheet: screen.getByRole('dialog', { name: 'Edit account' }) };
 }
 

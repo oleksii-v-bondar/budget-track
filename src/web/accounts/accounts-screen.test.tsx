@@ -25,33 +25,49 @@ async function openAccounts(accounts = [checking, euro, card, old]) {
   return { ...app, user: userEvent.setup() };
 }
 
+const text = (element: Element) => element.textContent!.replace(/\u00a0/g, ' ');
+
 describe('accounts screen', () => {
   it('groups the open accounts with their PLN totals; foreign ones show ≈ PLN', async () => {
     await openAccounts();
     const cash = await screen.findByRole('list', { name: 'Cash accounts' });
-    const [first, second, ...rest] = within(cash).getAllByRole('link');
-    expect(first).toHaveTextContent('CheckingChecking1 234,56 zł');
-    expect(second).toHaveTextContent('Euro savingsSavings100,00 EUR≈ 430,00 zł');
-    expect(rest).toEqual([]);
+    expect(within(cash).getAllByRole('link').map(text)).toEqual([
+      // The initial, then the name.
+      'CChecking1 234,56 zł',
+      'EEuro savings100,00 EUR≈ 430,00 zł',
+    ]);
     expect(screen.getByTestId('total-cash')).toHaveTextContent('1 654,56 zł');
     expect(screen.getByTestId('total-credit')).toHaveTextContent('-50,00 zł');
-    expect(screen.getByRole('link', { name: /Visa/ })).toHaveTextContent('VisaCredit card · 2 to approve');
-    expect(screen.getByRole('link', { name: /All accounts/ })).toHaveTextContent('1 604,56 zł');
+    // A blue dot (and, for a screen reader, words) for the transactions to approve.
+    expect(text(screen.getByRole('link', { name: /Visa/ }))).toBe('VVisa, 2 to approve-50,00 zł');
+  });
+
+  it('folds a group away', async () => {
+    const { user } = await openAccounts();
+    await user.click(await screen.findByRole('button', { name: 'Cash' }));
+    expect(screen.queryByRole('list', { name: 'Cash accounts' })).toBeNull();
+    expect(screen.getByTestId('total-cash')).toBeInTheDocument();
   });
 
   it('keeps closed accounts in a collapsed section', async () => {
     const { user } = await openAccounts();
-    const toggle = await screen.findByRole('button', { name: 'Closed accounts (1)' });
+    const toggle = await screen.findByRole('button', { name: '1 closed account' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Old savings')).toBeNull();
     await user.click(toggle);
     expect(within(screen.getByRole('list', { name: 'Closed accounts' })).getByText('Old savings')).toBeInTheDocument();
   });
 
-  it("opens an account's register", async () => {
+  it("opens an account's register, the add-account wizard and the bank connections", async () => {
     const { user, history } = await openAccounts();
     await user.click(await screen.findByRole('link', { name: /Visa/ }));
     await waitFor(() => expect(history.location.pathname).toBe(`/accounts/${card.id}`));
+    history.push('/accounts');
+    await user.click(await screen.findByRole('button', { name: 'Add Account' }));
+    expect(screen.getByRole('dialog', { name: 'Add Account' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('link', { name: 'Manage Bank Connections' }));
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/bank'));
   });
 
   it('invites to add the first account', async () => {

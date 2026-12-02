@@ -25,7 +25,10 @@ async function openRegister(owner: AccountDto, routes: Parameters<typeof fakeApi
     ...routes,
   });
   const app = renderApp(`/accounts/${owner.id}`);
-  return { ...server, ...app, user: userEvent.setup() };
+  const user = userEvent.setup();
+  // The account's actions are under its balances.
+  await user.click(await screen.findByRole('button', { name: /Working Balance/ }));
+  return { ...server, ...app, user };
 }
 
 const posts = (requests: { method: string; path: string; body: unknown }[]) =>

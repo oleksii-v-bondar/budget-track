@@ -21,7 +21,9 @@ installable phone web app, dark and laid out like YNAB's iOS app (tabs Home · P
 - **Accounts**: cash, credit and tracking accounts in PLN or another currency (shown also as ≈ PLN at the latest NBP
   rate), grouped with totals; add, edit, close (with an adjustment), reopen and delete. Each account's register has
   its balances, rows by date, search, filters, bulk changes, reconcile, and revalue for foreign accounts.
-- **Reflect**: a month's spending breakdown by category, and income against spending over the last six months.
+- **Reflect**: the spending breakdown by category of a month or a preset (last 3 or 6 months, this year), income
+  against spending, net worth (assets and debts) and Age of Money (YNAB's: income spent first in, first out across the
+  cash accounts, averaged over the last 10 outflows).
 - **Transactions**: outflow/inflow with a keypad, payee autocomplete (new payees and transfers), category, date, memo,
   flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction: Spending and the
   registers list it under "Upcoming" (edit, enter now, skip, delete), and the server enters it on its date as a
@@ -72,20 +74,20 @@ restricted production mode is free for your own accounts.
    readable by uid 1000, the container's `node` user.
 4. Activate the application by linking your own PKO BP and Revolut accounts in the Control Panel (restricted mode: it
    can only read the accounts linked there).
-5. Restart: `docker compose up -d`. Without the app id or a readable key, Settings doesn't show bank connections.
-6. In the app: "…" → Settings → Bank connections → **Connect bank**, pick the bank and sign in there. Back in Settings,
-   each bank account is in Accounts, with this month's transactions to approve.
+5. Restart: `docker compose up -d`. Without the app id or a readable key, Bank Connections says they aren't set up.
+6. In the app: Accounts (or Settings) → **Manage Bank Connections** → **Connect bank**, pick the bank and sign in
+   there. Back in the app, each bank account is in Accounts, with this month's transactions to approve.
 
 How it works:
 - Connecting a bank adds each of its accounts to Budget Track (like YNAB): named after the bank ("Revolut"; with the
   currency, and the IBAN's last 4 digits, when the bank shares several), a credit card for a card account, savings for
   a savings account, else checking. Its starting balance, on the 1st of this month, is the bank's balance less this
   month's booked transactions, which are then imported for review. An account that couldn't be added (e.g. the bank
-  didn't give its balance) has **Add to budget** in Settings; or **link** it to an account you made yourself, in the
-  same currency.
+  didn't give its balance) has **Add to budget** in Bank Connections; or **link** it to an account you made yourself,
+  in the same currency.
 - Each bank is its own connection. Its consent lasts as long as the bank allows, at most 180 days ("Valid until");
-  then Settings shows "Reconnect needed". Reconnecting a bank replaces its connection and keeps the account links (by
-  IBAN). Disconnect ends the consent; imported transactions stay.
+  then Bank Connections shows "Reconnect needed". Reconnecting a bank replaces its connection and keeps the account
+  links (by IBAN). Disconnect ends the consent; imported transactions stay.
 - The server also syncs every 6 hours by itself. The first sync of an account goes back 90 days, but never before its
   starting balance; later ones re-read the last 5 days (further back while a transaction is still pending) and skip
   what was imported before. The counterparty (or the first line of the payment details) becomes the payee, with the

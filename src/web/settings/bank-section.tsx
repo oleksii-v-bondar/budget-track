@@ -17,7 +17,8 @@ import { Pill } from '../ui/pill';
 import { Sheet } from '../ui/sheet';
 import { useToast } from '../ui/toast';
 
-const bankStatusQuery = queryOptions({
+/** GET /api/bank/status: the bank connections and which accounts they sync into. */
+export const bankStatusQuery = queryOptions({
   queryKey: ['bank', 'status'],
   queryFn: () => unwrap(api.api.bank.status.$get()),
 });
@@ -115,7 +116,7 @@ function BankPicker({ connected }: { connected: Set<string> }) {
 /**
  * Settings → Bank connections (Enable Banking): connect banks (which adds their accounts to the budget), add a bank
  * account the connection couldn't add or link it to an account in its currency, sync (one undoable "Bank sync"),
- * reconnect when a bank's consent ends and disconnect. Hidden unless the server is configured for it.
+ * reconnect when a bank's consent ends and disconnect. Says so when the server isn't configured for it.
  */
 export function BankSection() {
   const queryClient = useQueryClient();
@@ -131,7 +132,7 @@ export function BankSection() {
   useEffect(() => {
     if (outcome !== 'error') return;
     toast.show({ key: 'bank', tone: 'error', message: "The bank wasn't connected. Try again." });
-    void navigate({ to: '/settings', replace: true });
+    void navigate({ to: '/settings/bank', replace: true });
   }, [outcome, toast, navigate]);
 
   const saved = (next: BankStatus) => queryClient.setQueryData(bankStatusQuery.queryKey, next);
@@ -176,7 +177,15 @@ export function BankSection() {
     onError: failed,
   });
 
-  if (!status.data?.configured) return null;
+  if (status.isError) return <LoadError error={status.error} onRetry={() => void status.refetch()} />;
+  if (!status.data) return <Loading />;
+  if (!status.data.configured) {
+    return (
+      <p className="mx-4 rounded-3xl bg-surface p-5 text-[15px] text-muted">
+        Bank connections aren’t set up on this server.
+      </p>
+    );
+  }
   const { connections } = status.data;
   const options = (bank: BankAccountDto) =>
     (accounts.data?.accounts ?? []).filter((a) => a.id === bank.accountId || (!a.closed && a.currency === bank.currency));
@@ -184,59 +193,63 @@ export function BankSection() {
     [bank.iban && `…${bank.iban.slice(-4)}`, lastSynced(bank.lastSyncedAt)].filter(Boolean).join(' · ');
 
   const connection = (c: BankConnectionDto) => (
-    <article
-      key={c.id}
-      aria-labelledby={`bank-${c.id}`}
-      className="flex flex-col gap-3 rounded-xl bg-raised p-3"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 id={`bank-${c.id}`} className="min-w-0 truncate font-semibold">
+    <article key={c.id} aria-labelledby={`bank-${c.id}`} className="mx-4 overflow-hidden rounded-3xl bg-surface">
+      <div className="flex items-center gap-3 px-5 pt-4">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-page"
+        >
+          {c.bank.slice(0, 1).toUpperCase()}
+        </span>
+        <h3 id={`bank-${c.id}`} className="min-w-0 flex-1 truncate text-[17px] font-semibold">
           {c.bank}
         </h3>
-        <Pill tone={c.status === 'active' ? 'green' : 'red'}>
+        <Pill tone={c.status === 'active' ? 'green' : 'red'} className="text-sm">
           {c.status === 'active' ? 'Active' : 'Reconnect needed'}
         </Pill>
       </div>
-      <p className="text-sm text-muted">
+      <p className="px-5 pt-2 text-sm text-muted">
         {c.status === 'active' ? `Valid until ${dateOf(c.validUntil)}` : 'The consent has ended: reconnect to keep syncing.'}
       </p>
-      {c.accounts.length === 0 && <p className="text-sm text-muted">The bank shared no accounts.</p>}
-      {c.accounts.map((bank) => (
-        <div key={bank.uid} className="flex items-start gap-2">
-          <SelectField
-            className="min-w-0 flex-1"
-            label={`${bank.name} (${bank.currency})`}
-            value={bank.accountId ?? ''}
-            hint={accountHint(bank)}
-            disabled={link.isPending || add.isPending}
-            onChange={(event) => link.mutate({ uid: bank.uid, accountId: event.target.value || null })}
-          >
-            <option value="">{bank.accountId ? 'Not linked' : 'Link to existing account…'}</option>
-            {options(bank).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </SelectField>
-          {bank.accountId === null && (
-            // Level with the select, under its label.
-            <Button
-              variant="secondary"
-              className="mt-6"
-              mutating
-              busy={add.isPending && add.variables === bank.uid}
-              disabled={add.isPending || link.isPending}
-              onClick={() => add.mutate(bank.uid)}
+      <div className="flex flex-col gap-3 px-5 py-4">
+        {c.accounts.length === 0 && <p className="text-sm text-muted">The bank shared no accounts.</p>}
+        {c.accounts.map((bank) => (
+          <div key={bank.uid} className="flex items-start gap-2">
+            <SelectField
+              className="min-w-0 flex-1"
+              label={`${bank.name} (${bank.currency})`}
+              value={bank.accountId ?? ''}
+              hint={accountHint(bank)}
+              disabled={link.isPending || add.isPending}
+              onChange={(event) => link.mutate({ uid: bank.uid, accountId: event.target.value || null })}
             >
-              Add to budget
-            </Button>
-          )}
-        </div>
-      ))}
-      <div className="flex gap-2">
+              <option value="">{bank.accountId ? 'Not linked' : 'Link to existing account…'}</option>
+              {options(bank).map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </SelectField>
+            {bank.accountId === null && (
+              // Level with the select, under its label.
+              <Button
+                variant="secondary"
+                className="mt-6"
+                mutating
+                busy={add.isPending && add.variables === bank.uid}
+                disabled={add.isPending || link.isPending}
+                onClick={() => add.mutate(bank.uid)}
+              >
+                Add to budget
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 divide-x divide-line border-t border-line">
         <ConnectLink
           bank={c.bank}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-base font-semibold text-brand ring-1 ring-line hover:bg-white/5"
+          className="flex min-h-12 items-center justify-center text-[17px] font-semibold text-brand hover:bg-white/5"
         >
           Reconnect
         </ConnectLink>
@@ -244,6 +257,7 @@ export function BankSection() {
           variant="ghost"
           mutating
           busy={disconnect.isPending && disconnect.variables === c.id}
+          className="min-h-12 rounded-none text-[17px] text-red-400 hover:bg-white/5"
           onClick={() => disconnect.mutate(c.id)}
         >
           Disconnect
@@ -253,30 +267,31 @@ export function BankSection() {
   );
 
   return (
-    <section aria-labelledby="bank-heading" className="mt-6">
-      <h2 id="bank-heading" className="px-8 pb-1 text-xs font-semibold tracking-wide text-muted uppercase">
-        Bank connections
-      </h2>
-      <div className="mx-4 flex flex-col gap-4 rounded-2xl bg-surface p-4">
-        {connections.length === 0 ? (
-          <p className="text-sm text-muted">
-            Import transactions from PKO BP, Revolut and other Polish banks through Enable Banking.
-          </p>
-        ) : (
-          <>
-            {connections.map(connection)}
-            <p className="text-sm text-muted">New transactions sync every 6 hours.</p>
-            <Button
-              mutating
-              busy={sync.isPending}
-              disabled={!connections.some((c) => c.status === 'active')}
-              onClick={() => sync.mutate()}
-            >
-              Sync now
-            </Button>
-          </>
+    <section aria-label="Bank connections" className="flex flex-col gap-4">
+      {connections.length === 0 ? (
+        <p className="mx-4 rounded-3xl bg-surface p-5 text-[15px] text-gray-300">
+          Import transactions from PKO BP, Revolut and other Polish banks through Enable Banking.
+        </p>
+      ) : (
+        <>
+          {connections.map(connection)}
+          <p className="px-6 text-sm text-muted">New transactions sync every 6 hours.</p>
+        </>
+      )}
+      <div className="flex flex-col gap-3 px-4">
+        {connections.length > 0 && (
+          <Button
+            block
+            mutating
+            busy={sync.isPending}
+            disabled={!connections.some((c) => c.status === 'active')}
+            className="min-h-13 text-[17px]"
+            onClick={() => sync.mutate()}
+          >
+            Sync now
+          </Button>
         )}
-        <Button variant={connections.length === 0 ? 'primary' : 'secondary'} mutating onClick={() => setPicking(true)}>
+        <Button block variant="ghost" mutating className="min-h-13 bg-surface text-[17px]" onClick={() => setPicking(true)}>
           Connect bank
         </Button>
       </div>

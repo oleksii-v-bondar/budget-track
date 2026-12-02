@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { addMonths } from '../../engine/dates';
 import { thisMonth } from '../lib/format';
 import { budgetMonth, monthOfPath, rtaBreakdown, sampleBudget } from '../test/budget-fixtures';
 import { fakeApi } from '../test/fake-api';
@@ -9,33 +10,74 @@ import { renderApp, SIGNED_IN } from '../test/render';
 
 const checking = account({ name: 'Checking', balance: balances(250_000), unapprovedCount: 2 });
 const card = account({ name: 'Visa', type: 'credit_card', balance: balances(-40_000) });
+const now = thisMonth();
+
+/** Money is assigned two months ahead, none in the next month. */
+function month(m: string) {
+  if (m === now) return sampleBudget({ month: m, rta: rtaBreakdown(10_000, { assignedThisMonth: 490_000, assignedFuture: 7_500 }) });
+  const ahead = m === addMonths(now, 1) ? { assignedFuture: 7_500 } : m === addMonths(now, 2) ? { assignedThisMonth: 7_500 } : {};
+  return budgetMonth({ month: m, rta: rtaBreakdown(0, ahead) });
+}
 
 function openHome() {
   fakeApi({
     ...SIGNED_IN,
     'GET /api/accounts': { body: { accounts: [checking, card] } },
     // This month: Ready to Assign 100 zł, 3 overspent categories (Uncategorized included) and 1 underfunded.
-    'GET /api/budget/:month': (request) => ({ body: sampleBudget({ month: monthOfPath(request.path) }) }),
+    'GET /api/budget/:month': (request) => ({ body: month(monthOfPath(request.path)) }),
+    'POST /api/auth/logout': { body: { ok: true } },
   });
   const app = renderApp('/home');
   return { ...app, user: userEvent.setup() };
 }
 
+const text = (element: Element) => element.textContent!.replace(/\u00a0/g, ' ');
+
 describe('the Home screen', () => {
-  it('shows Ready to Assign, what needs attention, this month and the accounts', async () => {
-    openHome();
-    expect(await screen.findByTestId('home-rta')).toHaveTextContent('Ready to Assign100,00 zł');
-    const attention = screen.getByRole('region', { name: 'Needs attention' });
-    expect(
-      within(attention)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['22 transactions to review', '33 overspent categories', '11 underfunded category']);
-    const main = within(screen.getByRole('main'));
-    expect(main.getByRole('link', { name: /^This month/ })).toHaveTextContent('Spent so far635,00 złIncome5 000,00 zł');
-    expect(main.getByRole('link', { name: /^Accounts/ })).toHaveTextContent(
-      'Net worth2 100,00 złCash2 500,00 złCredit-400,00 zł',
-    );
+  it('welcomes home with what to do, each with a button that goes there', async () => {
+    const { user, history } = openHome();
+    expect(await screen.findByRole('heading', { name: 'My Plan', level: 1 })).toBeInTheDocument();
+    const welcome = await screen.findByRole('region', { name: 'Welcome home' });
+    expect(await within(welcome).findAllByRole('listitem')).toHaveLength(3);
+    expect(within(welcome).getAllByRole('listitem').map(text)).toEqual([
+      '2New transactionsReview',
+      '3Overspent categoriesCover',
+      '100,00 złReady to assignAssign',
+    ]);
+
+    await user.click(within(welcome).getByRole('link', { name: 'Cover' }));
+    await waitFor(() => expect(history.location.pathname).toBe('/budget'));
+    expect(history.location.search).toBe('?filter=overspent');
+
+    history.push('/home');
+    await user.click(await screen.findByRole('link', { name: 'Review' }));
+    await waitFor(() => expect(history.location.pathname).toBe('/review'));
+
+    history.push('/home');
+    await user.click(await screen.findByRole('link', { name: 'Assign' }));
+    await waitFor(() => expect(history.location.pathname).toBe('/budget'));
+    expect(history.location.search).toBe('');
+  });
+
+  it("sums up the month and lists what's assigned in the months ahead", async () => {
+    const { user, history } = openHome();
+    const summary = await screen.findByRole('region', { name: /Summary$/ });
+    expect(within(summary).getAllByRole('link').map(text)).toEqual([
+      'Total Targets2 250,00 zł',
+      'Underfunded150,00 zł',
+      'Assigned4 900,00 zł',
+      'Spent635,00 zł',
+    ]);
+    const ahead = screen.getByRole('list', { name: 'Assigned in future months' });
+    await waitFor(() => expect(within(ahead).getAllByRole('link')).toHaveLength(2));
+    expect(within(ahead).getAllByRole('link')[1]).toHaveTextContent(/75,00\szł/);
+
+    await user.click(within(summary).getByRole('link', { name: /^Underfunded/ }));
+    await waitFor(() => expect(history.location.search).toBe('?filter=underfunded'));
+    history.push('/home');
+    await user.click(await screen.findByRole('link', { name: /^Spent/ }));
+    await waitFor(() => expect(history.location.pathname).toBe('/reflect/breakdown'));
+    expect(history.location.search).toBe(`?month=${now}`);
   });
 
   it('badges the Home tab with the transactions to review and the overspent categories', async () => {
@@ -45,27 +87,23 @@ describe('the Home screen', () => {
     expect(within(nav).getByRole('link', { name: 'Home, 5 need attention' })).toBeInTheDocument();
   });
 
-  it('links each item to where it is dealt with', async () => {
+  it('has Settings and Sign out in its "…" menu', async () => {
     const { user, history } = openHome();
-    await user.click(await screen.findByRole('link', { name: /overspent categories/ }));
-    expect(history.location.pathname).toBe('/budget');
-    expect(history.location.search).toBe('?filter=overspent');
-    expect(await screen.findByTestId('category-c-groceries')).toBeInTheDocument();
-    expect(screen.queryByTestId('category-c-rent')).toBeNull();
-
-    history.push('/home');
-    await user.click(await screen.findByRole('link', { name: /transactions to review/ }));
-    expect(history.location.pathname).toBe('/transactions');
-    expect(history.location.search).toBe('?unapproved=true');
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    const menu = screen.getByRole('menu', { name: 'More' });
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Settings', 'Sign out']);
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sign out' }));
+    await waitFor(() => expect(history.location.pathname).toBe('/login'));
   });
 
   it('turns Ready to Assign red below zero', async () => {
     fakeApi({
       ...SIGNED_IN,
       'GET /api/accounts': { body: { accounts: [] } },
-      'GET /api/budget/:month': { body: budgetMonth({ month: thisMonth(), rta: rtaBreakdown(-500) }) },
+      'GET /api/budget/:month': (request) => ({ body: budgetMonth({ month: monthOfPath(request.path), rta: rtaBreakdown(-500) }) }),
     });
     renderApp('/home');
-    expect(await screen.findByTestId('home-rta')).toHaveClass('bg-red-500');
+    expect(await screen.findByTestId('home-rta')).toHaveClass('bg-red-900');
+    expect(screen.getByText('Assigned too much')).toBeInTheDocument();
   });
 });

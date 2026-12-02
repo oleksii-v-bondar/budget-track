@@ -10,9 +10,11 @@ import { formatRate, fxRateQuery } from '../lib/fx';
 import { todayIso } from '../lib/today';
 import { AmountField } from '../ui/amount-field';
 import { Button } from '../ui/button';
+import { cx } from '../ui/cx';
 import { DateField, FormError, TextField } from '../ui/field';
 import { ChevronRightIcon } from '../ui/icons';
 import { ACCOUNT_TYPE_LABELS, isForeign } from './account-groups';
+import { FIELD_CARD, LIST_CARD, SHEET_BUTTON } from './sheet-styles';
 import {
   checkStep,
   type CreateAccountInput,
@@ -41,6 +43,16 @@ const STEP_TITLES: Record<WizardStep, string> = {
 const FIELDS = ['type', 'name', 'currency', 'startingBalance', 'startingDate', 'fxRate'];
 
 const COMMON_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF'];
+
+
+function StepTitle({ step, children }: { step: string; children: string }) {
+  return (
+    <div className="px-1">
+      <p className="text-[15px] text-muted">{step}</p>
+      <h3 className="text-xl font-semibold">{children}</h3>
+    </div>
+  );
+}
 
 /** The NBP rate the server will use when the rate field stays empty (spec §9). */
 function NbpHint({ currency, date, today }: { currency: string; date: string | null; today: string }) {
@@ -93,13 +105,12 @@ export function AddAccountForm({ onDone }: { onDone: (account: AccountDto) => vo
 
   if (step === 'type') {
     return (
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">Step 1 of {steps.length}</p>
-        <h3 className="text-lg font-semibold">{STEP_TITLES.type}</h3>
+      <div className="flex flex-col gap-5">
+        <StepTitle step={`Step 1 of ${steps.length}`}>{STEP_TITLES.type}</StepTitle>
         {TYPE_SECTIONS.map((section) => (
           <section key={section.title} aria-label={section.title}>
-            <h4 className="pb-1 text-xs font-semibold tracking-wide text-muted uppercase">{section.title}</h4>
-            <div className="divide-y divide-line rounded-xl ring-1 ring-line">
+            <h4 className="px-2 pb-2 text-[15px] font-semibold text-muted">{section.title}</h4>
+            <div className={LIST_CARD}>
               {section.types.map((type) => (
                 <button
                   key={type}
@@ -108,10 +119,10 @@ export function AddAccountForm({ onDone }: { onDone: (account: AccountDto) => vo
                     set({ type });
                     goTo('name');
                   }}
-                  className="flex min-h-12 w-full items-center justify-between px-4 text-left hover:bg-white/5"
+                  className="flex min-h-14 w-full items-center justify-between px-5 text-left text-[17px] hover:bg-white/5"
                 >
                   {ACCOUNT_TYPE_LABELS[type]}
-                  <ChevronRightIcon className="text-muted" />
+                  <ChevronRightIcon className="size-5 text-muted" />
                 </button>
               ))}
             </div>
@@ -125,74 +136,73 @@ export function AddAccountForm({ onDone }: { onDone: (account: AccountDto) => vo
   const foreign = isForeign({ currency: values.currency.trim().toUpperCase() || 'PLN' });
   const last = index === steps.length - 1;
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-sm text-muted">
-        Step {index + 1} of {steps.length} · {ACCOUNT_TYPE_LABELS[type]}
-      </p>
-      <h3 className="text-lg font-semibold">{STEP_TITLES[step]}</h3>
+    <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+      <StepTitle step={`Step ${index + 1} of ${steps.length} · ${ACCOUNT_TYPE_LABELS[type]}`}>{STEP_TITLES[step]}</StepTitle>
 
-      {step === 'name' && (
-        <TextField
-          label="Account name"
-          value={values.name}
-          onChange={(e) => set({ name: e.target.value })}
-          error={errors.name}
-          autoComplete="off"
-        />
-      )}
-
-      {step === 'currency' && (
-        <>
+      <div className={FIELD_CARD}>
+        {step === 'name' && (
           <TextField
-            label="Currency"
-            value={values.currency}
-            onChange={(e) => set({ currency: e.target.value.toUpperCase() })}
-            error={errors.currency}
-            hint="A 3-letter code. Amounts in another currency are converted to PLN when you enter them."
-            maxLength={3}
+            label="Account name"
+            value={values.name}
+            onChange={(e) => set({ name: e.target.value })}
+            error={errors.name}
             autoComplete="off"
           />
-          <div className="flex flex-wrap gap-2" aria-label="Common currencies" role="group">
-            {COMMON_CURRENCIES.map((code) => (
-              <Button key={code} variant="secondary" className="min-h-9 px-3 text-sm" onClick={() => set({ currency: code })}>
-                {code}
-              </Button>
-            ))}
-          </div>
-        </>
-      )}
+        )}
 
-      {step === 'balance' && (
-        <>
-          <AmountField
-            label={isDebt(type) ? 'Amount owed' : 'Balance'}
-            currency={values.currency.trim().toUpperCase()}
-            value={values.balance}
-            onChange={(balance) => set({ balance })}
-            error={errors.startingBalance}
-            hint={isDebt(type) ? 'What you owe today, as a positive amount.' : 'What the account holds today.'}
-          />
-          <DateField label="Date" value={values.date} onChange={(date) => set({ date })} error={errors.startingDate} />
-          {foreign && (
+        {step === 'currency' && (
+          <>
             <TextField
-              label={`Exchange rate (PLN per ${values.currency.trim().toUpperCase()})`}
-              value={values.fxRate}
-              onChange={(e) => set({ fxRate: e.target.value })}
-              error={errors.fxRate}
-              hint={<NbpHint currency={values.currency.trim().toUpperCase()} date={parseDate(values.date)} today={today} />}
-              inputMode="decimal"
+              label="Currency"
+              value={values.currency}
+              onChange={(e) => set({ currency: e.target.value.toUpperCase() })}
+              error={errors.currency}
+              hint="A 3-letter code. Amounts in another currency are converted to PLN when you enter them."
+              maxLength={3}
               autoComplete="off"
             />
-          )}
-        </>
-      )}
+            <div className="flex flex-wrap gap-2" aria-label="Common currencies" role="group">
+              {COMMON_CURRENCIES.map((code) => (
+                <Button key={code} variant="secondary" className="min-h-9 px-4 text-sm" onClick={() => set({ currency: code })}>
+                  {code}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 'balance' && (
+          <>
+            <AmountField
+              label={isDebt(type) ? 'Amount owed' : 'Balance'}
+              currency={values.currency.trim().toUpperCase()}
+              value={values.balance}
+              onChange={(balance) => set({ balance })}
+              error={errors.startingBalance}
+              hint={isDebt(type) ? 'What you owe today, as a positive amount.' : 'What the account holds today.'}
+            />
+            <DateField label="Date" value={values.date} onChange={(date) => set({ date })} error={errors.startingDate} />
+            {foreign && (
+              <TextField
+                label={`Exchange rate (PLN per ${values.currency.trim().toUpperCase()})`}
+                value={values.fxRate}
+                onChange={(e) => set({ fxRate: e.target.value })}
+                error={errors.fxRate}
+                hint={<NbpHint currency={values.currency.trim().toUpperCase()} date={parseDate(values.date)} today={today} />}
+                inputMode="decimal"
+                autoComplete="off"
+              />
+            )}
+          </>
+        )}
+      </div>
 
       <FormError message={server.form} />
       <div className="flex gap-3">
-        <Button variant="secondary" className="flex-1" onClick={() => goTo(steps[index - 1]!)}>
+        <Button variant="secondary" className={cx(SHEET_BUTTON, 'flex-1')} onClick={() => goTo(steps[index - 1]!)}>
           Back
         </Button>
-        <Button type="submit" className="flex-1" mutating={last} busy={create.isPending}>
+        <Button type="submit" className={cx(SHEET_BUTTON, 'flex-1')} mutating={last} busy={create.isPending}>
           {last ? 'Add account' : 'Continue'}
         </Button>
       </div>
