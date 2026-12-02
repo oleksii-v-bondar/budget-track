@@ -12,12 +12,14 @@ import { useOnline } from '../lib/online';
 import { registerParams } from '../register/filters';
 import { registerQuery } from '../register/register-api';
 import { needsCategory } from '../register/register-days';
+import { PILL_BUTTON, ROUND_BUTTON } from '../shell/screen-header';
 import { CategoryPicker } from '../transactions/category-picker';
 import { FullSheet } from '../transactions/full-sheet';
 import { ListIcon } from '../transactions/icons';
 import { categoriesQuery } from '../transactions/lookups';
 import { TransactionSheet } from '../transactions/transaction-sheet';
 import { Button } from '../ui/button';
+import { cx } from '../ui/cx';
 import { FormError } from '../ui/field';
 import { CheckIcon, ChevronLeftIcon } from '../ui/icons';
 import { LoadError, Loading } from '../ui/load-state';
@@ -44,7 +46,6 @@ export function FullScreenLayout() {
 /** How long a decided card takes to fly off. */
 const LEAVE_MS = 280;
 
-const ROUND = 'flex size-11 shrink-0 items-center justify-center rounded-full bg-raised ring-1 ring-white/10 hover:bg-white/10';
 
 const without = (set: ReadonlySet<string>, id: string) => {
   const next = new Set(set);
@@ -105,7 +106,7 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
   const header = (title: string) => (
     <header className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex">
-        <button type="button" aria-label="Back" onClick={back} className={ROUND}>
+        <button type="button" aria-label="Back" onClick={back} className={ROUND_BUTTON}>
           <ChevronLeftIcon />
         </button>
       </div>
@@ -123,7 +124,7 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
             setLeaving(null);
             undo();
           }}
-          className="h-11 rounded-full bg-raised px-5 font-semibold ring-1 ring-white/10 hover:bg-white/10 disabled:text-muted/50 disabled:hover:bg-raised"
+          className={cx(PILL_BUTTON, 'disabled:pointer-events-none disabled:text-white/30')}
         >
           Undo
         </button>
@@ -133,12 +134,12 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
             params={{ accountId }}
             search={{ unapproved: true }}
             aria-label="Show as a list"
-            className={ROUND}
+            className={ROUND_BUTTON}
           >
             <ListIcon />
           </Link>
         ) : (
-          <Link to="/transactions" search={{ unapproved: true }} aria-label="Show as a list" className={ROUND}>
+          <Link to="/transactions" search={{ unapproved: true }} aria-label="Show as a list" className={ROUND_BUTTON}>
             <ListIcon />
           </Link>
         )}
@@ -229,7 +230,7 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
 
   const done = !top && !hasNextPage;
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-surface">
       {header(done ? 'Review' : `${remaining} to go`)}
       {done ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 pb-16 text-center">
@@ -254,7 +255,13 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
       ) : (
         <>
           <div className="flex flex-1 flex-col justify-center px-6 py-4">
-            <div className="relative h-[min(64dvh,540px)] w-full">
+            <div className="relative h-[min(62dvh,520px)] w-full">
+              {queue[2] && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 translate-y-[56px] scale-[0.88] rounded-[32px] bg-[#1b1d31] ring-1 ring-white/10 brightness-75"
+                />
+              )}
               {next && (
                 <ReviewCard
                   key={next.id}
@@ -335,7 +342,7 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
             onCancel={() => setPicking(null)}
             cards={cards(picking.transaction)}
             onPayCard={(card) => save(picking.transaction, picking.approve, { payeeId: card.transferPayeeId })}
-            inflowFirst={picking.transaction.amount > 0}
+            inflowFirst
           />
         )}
         {picking && !categories.data && (categories.isError ? <LoadError error={categories.error} onRetry={() => void categories.refetch()} /> : <Loading />)}

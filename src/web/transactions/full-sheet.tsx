@@ -73,7 +73,7 @@ export function FullSheet({ open, onClose, label, children }: FullSheetProps) {
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="relative mx-auto flex h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-2xl ring-1 ring-white/10 outline-none"
+        className="relative mx-auto flex h-[calc(100dvh-max(2.5rem,env(safe-area-inset-top)))] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[2rem] bg-surface shadow-2xl ring-1 ring-white/5 outline-none"
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </div>

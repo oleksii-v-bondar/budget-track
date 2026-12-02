@@ -455,7 +455,8 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
       <form noValidate onSubmit={submit} hidden={picking !== null} className={cx('flex min-h-full flex-col', !sheet && 'gap-0')}>
         <div
           className={cx(
-            'relative bg-linear-to-b from-[#4c4e63] to-[#2b2d42] px-4 pt-5 pb-11 text-center',
+            'relative bg-linear-to-b from-[#4c4e63] to-[#2b2d42] px-4 pb-14 text-center',
+            sheet ? 'pt-16' : 'pt-6',
             sheet ? '[border-bottom-left-radius:50%_32px] [border-bottom-right-radius:50%_32px]' : 'rounded-3xl',
           )}
         >
@@ -470,7 +471,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
             </button>
           )}
           {locked ? (
-            <p className="px-12 pt-4 text-[40px] leading-tight font-bold tabular-nums">{formatMoney(Math.abs(signed), currency)}</p>
+            <p className="px-12 text-[44px] leading-tight font-bold tabular-nums">{formatMoney(Math.abs(signed), currency)}</p>
           ) : (
             <button
               type="button"
@@ -478,7 +479,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
               aria-expanded={keypad}
               onClick={() => setKeypad((open) => !open)}
               className={cx(
-                'mx-auto mt-4 block max-w-full rounded-xl px-12 text-[40px] leading-tight font-bold tabular-nums',
+                'mx-auto block max-w-full rounded-xl px-12 text-[44px] leading-tight font-bold tabular-nums',
                 kind === 'income' && 'text-lime',
               )}
             >
@@ -493,7 +494,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
           )}
         </div>
         {!locked && (
-          <div className="relative z-[1] -mt-6 flex justify-center">
+          <div className="relative z-[1] -mt-7 flex justify-center">
             <TypePill kind={kind} canTransfer={canTransfer} onChange={setKind} />
           </div>
         )}

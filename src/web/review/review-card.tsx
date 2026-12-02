@@ -122,7 +122,7 @@ export function ReviewCard({ transaction, onBudget, top, progress = 0, leaving, 
   const missing = needsCategory(transaction, onBudget);
   const label = categoryLabel(transaction, onBudget);
   let transform: string;
-  if (!top) transform = `translateY(${(1 - progress) * 18}px) scale(${0.94 + 0.06 * progress})`;
+  if (!top) transform = `translateY(${(1 - progress) * 30}px) scale(${0.94 + 0.06 * progress})`;
   else if (leaving) transform = `translateX(${leaving === 'approve' ? 150 : -150}%) rotate(${leaving === 'approve' ? 18 : -18}deg)`;
   else transform = `translateX(${swipe.dx}px) rotate(${swipe.dx / 22}deg)`;
 
@@ -202,8 +202,8 @@ export function ReviewCard({ transaction, onBudget, top, progress = 0, leaving, 
       {top && shown.direction === 'approve' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-brand/95"
-          style={{ opacity: Math.max(0.15, shown.progress) }}
+          className="pointer-events-none absolute inset-0 bg-[#322e8c]"
+          style={{ opacity: Math.max(0.15, shown.progress) * 0.9 }}
         >
           <span className="absolute top-12 left-8 flex flex-col items-center gap-2 text-2xl font-semibold">
             <span className="flex size-20 items-center justify-center rounded-full ring-4 ring-white">
@@ -216,8 +216,8 @@ export function ReviewCard({ transaction, onBudget, top, progress = 0, leaving, 
       {top && shown.direction === 'skip' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[#5d5f73]/90"
-          style={{ opacity: Math.max(0.15, shown.progress) }}
+          className="pointer-events-none absolute inset-0 bg-[#5d5f73]"
+          style={{ opacity: Math.max(0.15, shown.progress) * 0.85 }}
         >
           <span className="absolute top-10 right-6 flex flex-col items-center gap-2 text-2xl font-semibold">
             <span className="relative flex size-20 items-center justify-center">

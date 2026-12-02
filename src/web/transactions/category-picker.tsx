@@ -9,7 +9,7 @@ import { formatMoney } from '../lib/format';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
 import { FormError } from '../ui/field';
-import { ChevronLeftIcon, CloseIcon, PlusCircleIcon, SearchIcon } from '../ui/icons';
+import { CheckIcon, ChevronLeftIcon, CloseIcon, PlusCircleIcon, SearchIcon } from '../ui/icons';
 import { CardIcon, SplitIcon } from './icons';
 import { systemCategory, usableGroups } from './lookups';
 
@@ -56,7 +56,7 @@ function NewCategory({ groups, name: typed, onCreated }: { groups: CategoryGroup
           setName(typed.trim());
           setOpen(true);
         }}
-        className="flex min-h-13 w-full items-center gap-3 rounded-2xl bg-raised px-4 text-left text-[17px] text-brand hover:bg-white/5"
+        className="flex min-h-13 w-full items-center gap-3 rounded-2xl bg-raised px-4 pl-11 text-left text-[17px] text-brand hover:bg-white/5"
       >
         <PlusCircleIcon className="size-6" />
         New Category
@@ -150,11 +150,12 @@ export function CategoryPicker({
           onChoose();
         }
       }}
-      className="group/option cursor-pointer pl-4 hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+      className="group/option flex cursor-pointer items-stretch pl-3 hover:bg-white/5 focus:bg-white/5 focus:outline-none"
     >
+      <span className="flex w-8 shrink-0 items-center text-brand">{selected && <CheckIcon className="size-5" />}</span>
       <span
         className={cx(
-          'flex min-h-13 items-center justify-between gap-3 border-t border-line py-2 pr-4 text-[17px] group-first/option:border-t-0',
+          'flex min-h-13 min-w-0 flex-1 items-center justify-between gap-3 border-t border-line py-2 pr-4 text-[17px] group-first/option:border-t-0',
           selected && 'font-semibold text-brand',
         )}
       >
@@ -176,7 +177,7 @@ export function CategoryPicker({
   const group = (key: string, name: string | null, items: ReactNode[]) => (
     <li key={key} role="presentation" className="flex flex-col gap-2">
       {name && (
-        <p className="px-4 text-[15px] font-semibold" aria-hidden="true">
+        <p className="px-6 text-[15px] font-semibold" aria-hidden="true">
           {name}
         </p>
       )}
@@ -222,7 +223,7 @@ export function CategoryPicker({
           <button
             type="button"
             onClick={onSplit}
-            className="flex min-h-13 w-full items-center gap-3 rounded-2xl bg-raised px-4 text-left text-[17px] text-brand hover:bg-white/5"
+            className="flex min-h-13 w-full items-center gap-3 rounded-2xl bg-raised px-4 pl-11 text-left text-[17px] text-brand hover:bg-white/5"
           >
             <SplitIcon className="size-6" />
             Split Between Categories

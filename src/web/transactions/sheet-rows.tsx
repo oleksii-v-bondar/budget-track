@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useId } from 'react';
-import { formatDate, parseDate } from '../lib/format';
+import { formatDate, formatDayHeading, parseDate } from '../lib/format';
 import { cx } from '../ui/cx';
 import { ChevronRightIcon } from '../ui/icons';
 
@@ -122,7 +122,10 @@ export function RowText({
   );
 }
 
-/** A row with the phone's native date picker; the forms keep the date as dd.mm.yyyy. */
+/**
+ * A row with the phone's native date picker: it shows the date as "November 30, 2026" and the date input, invisible,
+ * covers the row (a tap opens the picker). The forms keep the date as dd.mm.yyyy.
+ */
 export function RowDate({
   icon,
   label,
@@ -133,21 +136,31 @@ export function RowDate({
 }: FieldRowProps & { value: string; onChange: (value: string) => void }) {
   const id = useId();
   const noteId = `${id}-note`;
+  const iso = parseDate(value);
   return (
     <Row icon={icon}>
       <label htmlFor={id} className={LABEL}>
         {label}
       </label>
+      <span className={cx(VALUE, !iso && 'text-muted')}>{iso ? formatDayHeading(iso) : 'Choose a date'}</span>
+      <Note id={noteId} error={error} hint={hint} />
       <input
         id={id}
         type="date"
-        value={parseDate(value) ?? ''}
+        value={iso ?? ''}
         onChange={(event) => onChange(event.target.value ? formatDate(event.target.value) : '')}
+        // Desktop browsers open their picker from an icon only.
+        onClick={(event) => {
+          try {
+            event.currentTarget.showPicker?.();
+          } catch {
+            // Not allowed here (e.g. not a user gesture): the input still takes typing.
+          }
+        }}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? noteId : undefined}
-        className={cx(VALUE, 'min-h-6 appearance-none [color-scheme:dark]')}
+        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 [color-scheme:dark]"
       />
-      <Note id={noteId} error={error} hint={hint} />
     </Row>
   );
 }

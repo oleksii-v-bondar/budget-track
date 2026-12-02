@@ -365,7 +365,7 @@ function DaySection({ date, items, pending, ...props }: RegisterListProps & { da
       <h3
         className={cx(
           'px-4 text-[17px] font-semibold',
-          pending ? 'border-y border-line bg-raised py-2.5 text-muted' : 'pt-5 pb-2.5',
+          pending ? 'border-y border-line bg-raised py-2.5 text-muted' : 'bg-header pt-6 pb-3',
         )}
       >
         {heading}
