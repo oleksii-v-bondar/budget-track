@@ -22,7 +22,7 @@ import { filtersFromSearch } from './register/filters';
 import { AgeOfMoneyScreen, BreakdownScreen, breakdownSearch, NetWorthScreen } from './reflect/reflect-details';
 import { ReflectScreen } from './reflect/reflect-screen';
 import { RegisterScreen } from './register/register-screen';
-import { SettingsScreen } from './settings/settings-screen';
+import { BankConnectionsScreen, PlanSettingsScreen, SettingsScreen } from './settings/settings-screen';
 import { AppShell, AuthLayout } from './shell/app-shell';
 import { OfflineBanner } from './shell/offline-banner';
 import { ErrorScreen, NotFoundScreen } from './shell/screens';
@@ -134,6 +134,9 @@ function BudgetRoute() {
   );
 }
 
+const bankOutcome = (search: Record<string, unknown>): { bank?: 'error' } =>
+  search.bank === 'error' ? { bank: 'error' } : {};
+
 const appRoutes = [
   createRoute({
     getParentRoute: () => appLayout,
@@ -170,10 +173,19 @@ const appRoutes = [
   createRoute({
     getParentRoute: () => appLayout,
     path: 'settings',
-    // ?bank=error: the bank's consent flow failed (see /api/bank/callback).
-    validateSearch: (search: Record<string, unknown>): { bank?: 'error' } =>
-      search.bank === 'error' ? { bank: 'error' } : {},
+    // ?bank=error: the bank's consent flow failed (see /api/bank/callback); the bank connections page reports it.
+    validateSearch: bankOutcome,
+    beforeLoad: ({ search }) => {
+      if (search.bank === 'error') throw redirect({ to: '/settings/bank', search: { bank: 'error' } });
+    },
     component: SettingsScreen,
+  }),
+  createRoute({ getParentRoute: () => appLayout, path: 'settings/plan', component: PlanSettingsScreen }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: 'settings/bank',
+    validateSearch: bankOutcome,
+    component: BankConnectionsScreen,
   }),
   createRoute({ getParentRoute: () => appLayout, path: 'reflect', component: ReflectScreen }),
   createRoute({
