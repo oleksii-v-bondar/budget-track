@@ -157,7 +157,7 @@ describe('error screen', () => {
     renderApp('/home');
     expect(await screen.findByRole('heading', { name: "This page didn't load" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My Plan' })).toBeInTheDocument();
     expect(statusCalls).toBe(2);
   });
 });
