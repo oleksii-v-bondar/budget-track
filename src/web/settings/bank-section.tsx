@@ -17,7 +17,8 @@ import { Pill } from '../ui/pill';
 import { Sheet } from '../ui/sheet';
 import { useToast } from '../ui/toast';
 
-const bankStatusQuery = queryOptions({
+/** GET /api/bank/status: the bank connections and which accounts they sync into. */
+export const bankStatusQuery = queryOptions({
   queryKey: ['bank', 'status'],
   queryFn: () => unwrap(api.api.bank.status.$get()),
 });

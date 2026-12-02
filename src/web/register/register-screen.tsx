@@ -1,18 +1,16 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import type { AccountBalances, AccountDto } from '../../shared/api/accounts';
+import type { AccountDto } from '../../shared/api/accounts';
 import type { TransactionDto } from '../../shared/api/transactions';
-import { ACCOUNT_TYPE_LABELS, isForeign, isOnBudget } from '../accounts/account-groups';
-import { AccountSettings } from '../accounts/account-settings';
-import { ReconcileForm } from '../accounts/reconcile';
-import { RevalueForm } from '../accounts/revalue';
+import { isOnBudget } from '../accounts/account-groups';
+import { AccountTitle, RegisterHeader } from '../accounts/register-header';
 import { UpcomingSection } from '../scheduled/upcoming';
 import { accountsQuery } from '../accounts/accounts-api';
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
 import { formatDayHeading, formatMoney } from '../lib/format';
-import { BackLink, PILL_BUTTON, ROUND_BUTTON, ScreenHeader } from '../shell/screen-header';
+import { PILL_BUTTON, ROUND_BUTTON, ScreenHeader } from '../shell/screen-header';
 import { categoriesQuery, payeesQuery } from '../transactions/lookups';
 import { TransactionForm } from '../transactions/transaction-form';
 import { Button } from '../ui/button';
@@ -28,69 +26,6 @@ import { filterChips, type RegisterFilters, registerParams } from './filters';
 import { registerQuery } from './register-api';
 import { groupByDate, payeeLabel, shownAmount } from './register-days';
 import { TransactionRow } from './transaction-row';
-
-function Balance({ label, minor, currency }: { label: string; minor: number; currency: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className={cx('font-semibold tabular-nums whitespace-nowrap', minor < 0 && 'text-red-400')}>
-        {formatMoney(minor, currency)}
-      </dd>
-    </div>
-  );
-}
-
-/** The register header's actions: compact, in one row that scrolls sideways on a narrow phone. */
-const HEADER_ACTION =
-  'inline-flex min-h-10 shrink-0 items-center rounded-full bg-raised px-4 text-sm font-semibold text-white ring-1 ring-white/5 hover:bg-white/10';
-
-/** Spec §11 Register header: the account's cleared, uncleared and working balance, in its currency. */
-function RegisterHeader({ account, balance }: { account: AccountDto; balance: AccountBalances }) {
-  const [open, setOpen] = useState<'edit' | 'reconcile' | 'revalue' | null>(null);
-  const close = () => setOpen(null);
-  const navigate = useNavigate();
-  return (
-    <section aria-label="Balances" className="px-4 pb-2">
-      <h2 className="mt-4 truncate text-[34px] leading-tight font-bold tracking-tight">{account.name}</h2>
-      <p className="text-muted">
-        {ACCOUNT_TYPE_LABELS[account.type]}
-        {account.closed && ' · Closed'}
-      </p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-surface p-4">
-        <Balance label="Cleared" minor={balance.cleared} currency={account.currency} />
-        <Balance label="Uncleared" minor={balance.uncleared} currency={account.currency} />
-        <Balance label="Working" minor={balance.working} currency={account.currency} />
-      </dl>
-      {isForeign(account) && account.balanceAtLatestRate !== null && (
-        <p className="mt-1 text-right text-sm text-muted">≈ {formatMoney(account.balanceAtLatestRate)}</p>
-      )}
-      <div className="mt-3 flex gap-2 overflow-x-auto">
-        {!account.closed && (
-          <button type="button" className={HEADER_ACTION} onClick={() => setOpen('reconcile')}>
-            Reconcile
-          </button>
-        )}
-        {!account.closed && isForeign(account) && (
-          <button type="button" className={HEADER_ACTION} onClick={() => setOpen('revalue')}>
-            Revalue
-          </button>
-        )}
-        <button type="button" className={HEADER_ACTION} onClick={() => setOpen('edit')}>
-          Edit account
-        </button>
-      </div>
-      <Sheet open={open === 'edit'} onClose={close} title="Edit account">
-        <AccountSettings account={account} onDone={close} onDeleted={() => void navigate({ to: '/accounts' })} />
-      </Sheet>
-      <Sheet open={open === 'reconcile'} onClose={close} title={`Reconcile ${account.name}`}>
-        <ReconcileForm account={account} onDone={close} />
-      </Sheet>
-      <Sheet open={open === 'revalue'} onClose={close} title={`Revalue ${account.name}`}>
-        <RevalueForm account={account} onDone={close} />
-      </Sheet>
-    </section>
-  );
-}
 
 /** Asks for the next page when it scrolls into view; the button does the same by hand (and in tests). */
 function LoadMore({ onLoad, busy }: { onLoad: () => void; busy: boolean }) {
@@ -428,7 +363,7 @@ export function RegisterScreen({
   const header = (account: AccountDto | null, actions?: ReactNode) => (
     <ScreenHeader
       title={account ? undefined : 'Spending'}
-      left={account && <BackLink to="/accounts" label="Accounts" />}
+      left={account && <AccountTitle account={account} />}
       actions={actions}
     />
   );

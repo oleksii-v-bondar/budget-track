@@ -45,11 +45,9 @@ describe('register', () => {
   it("shows one account's balances and its transactions by date", async () => {
     const { requests } = fakeApi(registerRoutes({ first: registerPage([lidl, salary, kiosk], { owner: checking }) }));
     renderApp(`/accounts/${checking.id}`);
-    const header = await screen.findByRole('region', { name: 'Balances' });
-    expect(within(header).getByRole('heading', { name: 'Checking' })).toBeInTheDocument();
-    expect(within(header).getByText('Cleared').nextSibling).toHaveTextContent('925,00 zł');
-    expect(within(header).getByText('Uncleared').nextSibling).toHaveTextContent('-25,00 zł');
-    expect(within(header).getByText('Working').nextSibling).toHaveTextContent('900,00 zł');
+    expect(await screen.findByRole('heading', { name: 'Checking' })).toBeInTheDocument();
+    const header = screen.getByRole('region', { name: 'Balances' });
+    expect(within(header).getByRole('button', { name: /Working Balance/ })).toHaveTextContent('900,00 zł');
     expect(requests.find((r) => r.path.startsWith('/api/transactions'))!.path).toBe(
       `/api/transactions?accountId=${checking.id}`,
     );
