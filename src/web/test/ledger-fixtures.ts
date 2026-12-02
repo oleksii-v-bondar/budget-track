@@ -75,6 +75,7 @@ export function transaction(owner: AccountDto, key: string, fields: Partial<Tran
     transfer: null,
     lines: [],
     roundUp: null,
+    scheduledFrom: false,
     ...fields,
   };
 }

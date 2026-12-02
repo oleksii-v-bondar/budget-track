@@ -22,7 +22,9 @@ installable phone web app, dark and laid out like YNAB's iOS app (tabs Home · P
   its balances, rows by date, search, filters, bulk changes, reconcile, and revalue for foreign accounts.
 - **Reflect**: a month's spending breakdown by category, and income against spending over the last six months.
 - **Transactions**: outflow/inflow with a keypad, payee autocomplete (new payees and transfers), category, date, memo,
-  flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction.
+  flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction: Spending and the
+  registers list it under "Upcoming" (edit, enter now, skip, delete), and the server enters it on its date as a
+  transaction to review, marked "Scheduled".
 - **Bank connections** (optional): PKO BP, Revolut and other Polish banks through Enable Banking; imported
   transactions wait for approval (Spending → Review).
 - Undo and redo of every change; sign-in with a username and password.

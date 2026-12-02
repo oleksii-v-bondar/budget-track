@@ -1,4 +1,4 @@
--- Budget Track database schema (PostgreSQL 16), generated from drizzle/*.sql at db83ba3.
+-- Budget Track database schema (PostgreSQL 16), generated from drizzle/*.sql (through 0015_scheduled_marker).
 -- Regenerate: apply drizzle/*.sql to an empty Postgres 16, then pg_dump --schema-only --no-owner --no-privileges.
 
 --
@@ -1057,13 +1057,6 @@ ALTER TABLE ONLY public.transaction
 
 ALTER TABLE ONLY public.transaction
     ADD CONSTRAINT transaction_roundup_of_transaction_id_fk FOREIGN KEY (roundup_of) REFERENCES public.transaction(id);
-
---
--- Name: transaction transaction_scheduled_id_scheduled_transaction_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.transaction
-    ADD CONSTRAINT transaction_scheduled_id_scheduled_transaction_id_fk FOREIGN KEY (scheduled_id) REFERENCES public.scheduled_transaction(id);
 
 --
 -- Name: transaction transaction_transfer_account_id_account_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -

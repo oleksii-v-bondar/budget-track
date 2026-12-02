@@ -52,6 +52,17 @@ export function formatDayHeading(isoDate: string): string {
   return `${name} ${Number(match[3])}, ${match[1]}`;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+/** "Thu, 4 Dec" for the ISO date "2026-12-04": upcoming scheduled transactions. */
+export function formatShortDay(isoDate: string): string {
+  const match = ISO_DATE.exec(isoDate);
+  const name = match ? MONTH_NAMES[Number(match[2]) - 1] : undefined;
+  if (!match || !name) throw new Error(`Not an ISO date: ${isoDate}`);
+  const weekday = WEEKDAYS[new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay()]!;
+  return `${weekday}, ${Number(match[3])} ${name.slice(0, 3)}`;
+}
+
 /** The ISO date for "20.11.2026" (one-digit day and month allowed), or null if it isn't a real calendar date. */
 export function parseDate(text: string): string | null {
   const match = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(text);

@@ -63,34 +63,40 @@ export async function createDraft(
   };
 }
 
+/** A schedule has no column for the other side's amount, so a transfer between currencies can't be one. */
+export function assertSchedulable(plan: Plan, field: string): void {
+  if (plan.transfer && plan.transfer.currency !== plan.account.currency) {
+    throw new DomainError(
+      'future_transfer_currency',
+      "Transfers between currencies can't be dated in the future yet.",
+      field,
+    );
+  }
+}
+
 /**
  * Spec §10 "Creating and editing": a new payee name creates the payee; a date after today becomes a one-time
  * scheduled transaction (spec §5.6). A foreign amount without `fxRate` is booked at `defaults`, the NBP rates the
  * caller quoted for its date (spec §9); a schedule stores the rate sent, or none (the NBP rate of the day it is
- * entered applies then).
+ * entered applies then). `scheduledId`: an occurrence of that schedule, entered unapproved so the owner reviews it.
  */
 export async function createTransaction(
   rec: ChangeRecorder,
   input: CreateTransactionRequest,
   today: IsoDate,
   defaults?: DefaultRates,
+  scheduledId: string | null = null,
 ): Promise<SavedTransaction> {
   const draft = await createDraft(input, today, (name) => findOrCreatePayee(rec, name));
+  if (scheduledId !== null) draft.approved = false;
   const future = draft.date > today;
   const plan = await planTransaction(rec.tx, draft, future ? { unknownRates: new Set() } : { defaults });
   const payeeName = plan.payee?.name ?? null;
   if (future) {
-    if (plan.transfer && plan.transfer.currency !== plan.account.currency) {
-      // A schedule has no column for the other side's amount.
-      throw new DomainError(
-        'future_transfer_currency',
-        "Transfers between currencies can't be dated in the future yet.",
-        'date',
-      );
-    }
+    assertSchedulable(plan, 'date');
     return { kind: 'scheduled', id: await insertSchedule(rec, draft, plan), date: draft.date, payeeName };
   }
-  return { kind: 'transaction', id: await insertPlan(rec, plan), date: draft.date, payeeName };
+  return { kind: 'transaction', id: await insertPlan(rec, plan, scheduledId), date: draft.date, payeeName };
 }
 
 export interface EditContext {

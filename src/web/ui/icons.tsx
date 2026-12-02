@@ -260,3 +260,11 @@ export const TransferIcon = (props: IconProps) => (
     <path d="M4 8h15l-4-4M20 16H5l4 4" />
   </Icon>
 );
+
+/** A calendar page: scheduled transactions. */
+export const CalendarIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </Icon>
+);

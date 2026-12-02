@@ -26,10 +26,11 @@ export async function insertLines(rec: ChangeRecorder, txnId: string, lines: Lin
 
 /**
  * Writes a new transaction from its plan; returns its id. The two sides of a transfer point at each other through
- * `transfer_txn_id` (inserted first, then linked, because the foreign keys are checked immediately).
+ * `transfer_txn_id` (inserted first, then linked, because the foreign keys are checked immediately). An occurrence of
+ * a scheduled transaction points at its schedule (`scheduledId`).
  */
-export async function insertPlan(rec: ChangeRecorder, plan: Plan): Promise<string> {
-  const [main] = await rec.insert(transaction, plan.main);
+export async function insertPlan(rec: ChangeRecorder, plan: Plan, scheduledId: string | null = null): Promise<string> {
+  const [main] = await rec.insert(transaction, { ...plan.main, scheduledId });
   const id = main!.id;
   if (plan.counterpart) {
     const [other] = await rec.insert(transaction, { ...plan.counterpart, transferTxnId: id });
@@ -47,6 +48,19 @@ export async function insertPlan(rec: ChangeRecorder, plan: Plan): Promise<strin
  */
 export async function insertSchedule(rec: ChangeRecorder, draft: Draft, plan: Plan): Promise<string> {
   const [schedule] = await rec.insert(scheduledTransaction, {
+    ...scheduleColumns(draft, plan),
+    frequency: 'once',
+    anchorDate: draft.date,
+    nextDate: draft.date,
+  });
+  await insertScheduleLines(rec, schedule!.id, draft, plan);
+  await rememberCategory(rec, plan);
+  return schedule!.id;
+}
+
+/** The columns of a `scheduled_transaction` that a planned draft decides (everything but its timing). */
+export function scheduleColumns(draft: Draft, plan: Plan) {
+  return {
     accountId: draft.accountId,
     payeeId: draft.payeeId,
     categoryId: draft.categoryId,
@@ -57,20 +71,18 @@ export async function insertSchedule(rec: ChangeRecorder, draft: Draft, plan: Pl
     flag: draft.flag,
     transferAccountId: plan.main.transferAccountId,
     isSplit: plan.main.isSplit,
-    frequency: 'once',
-    anchorDate: draft.date,
-    nextDate: draft.date,
-  });
+  };
+}
+
+export async function insertScheduleLines(rec: ChangeRecorder, scheduledId: string, draft: Draft, plan: Plan): Promise<void> {
   for (const [index, line] of (draft.lines ?? []).entries()) {
     await rec.insert(scheduledSubtransaction, {
       ...line,
-      scheduledId: schedule!.id,
+      scheduledId,
       transferAccountId: plan.lines![index]!.transferAccountId,
       sortOrder: index,
     });
   }
-  await rememberCategory(rec, plan);
-  return schedule!.id;
 }
 
 /** Soft-deletes transactions (spec §13); their lines stay, and the ledger view drops them with their split. */

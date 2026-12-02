@@ -121,6 +121,7 @@ export async function loadTransactions(db: Executor, where?: SQL, limit?: number
           : null,
       lines: lines.get(txn.id) ?? [],
       roundUp,
+      scheduledFrom: txn.scheduledId !== null,
     };
   });
 }

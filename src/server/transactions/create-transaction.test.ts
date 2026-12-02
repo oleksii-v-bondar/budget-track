@@ -85,6 +85,7 @@ describe('POST /api/transactions', () => {
         transfer: null,
         lines: [],
         roundUp: null,
+        scheduledFrom: false,
       },
     });
     expect(created!.lastCategoryId).toBe(groceries.id);

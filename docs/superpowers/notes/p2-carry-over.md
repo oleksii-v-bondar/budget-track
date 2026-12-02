@@ -59,9 +59,10 @@ These items were found in the P1 final review and deferred. Fold them into the P
 - P2c: undo/redo replays row by row (two queries per changed row); bulk operations over thousands of rows may need
   batching.
 - P2d: foreign keys have no ON DELETE actions. Deleting a scheduled transaction must delete its
-  `scheduled_subtransaction` rows and clear `transaction.scheduled_id` through the ChangeRecorder.
+  `scheduled_subtransaction` rows and clear `transaction.scheduled_id` through the ChangeRecorder. (Done.)
 - P2d: the scheduled-transaction job writes outside `runCommand` (no undo entry, redo kept) but should hold
-  `lockCommands()` (advisory key 727274002) so it can't interleave with an undo replay.
+  `lockCommands()` (advisory key 727274002) so it can't interleave with an undo replay. (Resolved: each schedule is
+  entered in its own `runCommand`, undoable.)
 - P2d: `fxRate` is required to create a foreign-currency account; make it optional once the NBP lookup exists.
   (Resolved in P2d1.)
 
@@ -149,7 +150,8 @@ These items were found in the P1 final review and deferred. Fold them into the P
 ## From P2c
 - P2d: shutdown hardening, moved from P2c (SIGTERM during migrations, close timeout, exit code on db close failure,
   `init: true` in compose).
-- P2d: entering a scheduled transaction must build a `Draft` and use `planTransaction` + `insertPlan`. Schedules keep
+- P2d: entering a scheduled transaction must build a `Draft` and use `planTransaction` + `insertPlan` (done: it goes
+  through `createTransaction`). Schedules keep
   the category of a transfer as entered (the plan puts it on the budget side), the `fx_rate` of a foreign ↔ foreign
   transfer schedule is the sending side's rate, and schedule lines keep their payee and `transfer_account_id`.
 - P2d: `scheduled_transaction` has no column for the other side's amount, so future-dated transfers between currencies
@@ -242,7 +244,7 @@ These items were found in the P1 final review and deferred. Fold them into the P
 - P2d2: entering a schedule whose `fx_rate` is null quotes the NBP rate of the occurrence date before the job's
   transaction and lock (`deps.fx.quote`), and books it with `fx_rate_manual = false`; a schedule's manual rate stays.
   `planTransaction` takes it as `PlanContext.defaults = { date: <occurrence date>, rates }` (the planner ignores
-  defaults quoted for another date than the draft's).
+  defaults quoted for another date than the draft's). (Done.)
 - P2d2: a future-dated same-currency foreign transfer entered from the receiving side still loses its `fxRate` on the
   schedule (see "From P2c"); the P2d2 plan fixes `insertSchedule`.
 - NBP has no negative cache: a currency outside table A costs 8 requests (within the 5 s timeout) on every quote, and

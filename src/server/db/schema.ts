@@ -338,7 +338,11 @@ export const transaction = pgTable(
     isStartingBalance: boolean('is_starting_balance').notNull().default(false),
     // No ON DELETE actions anywhere: cascades would bypass the undo ChangeRecorder, so commands change children
     // explicitly.
-    scheduledId: uuid('scheduled_id').references(() => scheduledTransaction.id),
+    /**
+     * The schedule this row was entered from. No foreign key: it outlives a one-time schedule, which is deleted once
+     * entered, so the lists can still show the row as "Scheduled".
+     */
+    scheduledId: uuid('scheduled_id'),
     importId: text('import_id'),
     /** The bank's text an import named its payee from; changing the payee teaches `payee_alias`. */
     importedPayee: text('imported_payee'),

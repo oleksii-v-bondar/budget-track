@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { convertToBase, effectiveRate } from '../../engine/fx';
 import { type AccountDto, BASE_CURRENCY, fxRateSchema } from '../../shared/api/accounts';
 import type { CategoryGroupDto } from '../../shared/api/categories';
+import type { ScheduledDto } from '../../shared/api/scheduled';
 import {
   type CreateTransactionInput,
   FLAG_COLORS,
@@ -49,8 +50,10 @@ import {
   type Prefill,
   rateCurrency,
   signedAmount,
+  transactionOfSchedule,
   transferPayeeValue,
   transferTarget,
+  updateScheduledBody,
   updateTransactionBody,
 } from './form-model';
 import { categoriesQuery, payeesQuery, RTA_LABEL, transactionQuery } from './lookups';
@@ -59,8 +62,10 @@ import { SplitEditor } from './split-editor';
 
 /** The transaction sheet (spec §11): adds a transaction, or edits `transaction`. */
 export interface TransactionFormProps {
-  /** Editing a transaction. Without it the form adds a new one. */
+  /** Editing a transaction. Without it (or `schedule`) the form adds a new one. */
   transaction?: TransactionDto;
+  /** Editing a scheduled transaction instead: no cleared state, and no delete (its sheet has that). */
+  schedule?: ScheduledDto;
   /** A new transaction's account. */
   prefill?: Prefill;
   /** After a save or delete, with the account it is in. */
@@ -147,13 +152,14 @@ function SplitButton({ onSplit }: { onSplit: () => void }) {
   );
 }
 
-interface BodyProps extends TransactionFormProps {
+interface BodyProps extends Omit<TransactionFormProps, 'schedule'> {
+  scheduled: boolean;
   initial: FormValues;
   context: FormContext;
   groups: CategoryGroupDto[];
 }
 
-function TransactionFormBody({ transaction, initial, context, groups, onDone }: BodyProps) {
+function TransactionFormBody({ transaction, scheduled, initial, context, groups, onDone }: BodyProps) {
   const [today] = useState(todayIso);
   const [values, setValues] = useState(initial);
   const [checked, setChecked] = useState<Record<string, string>>({});
@@ -171,7 +177,7 @@ function TransactionFormBody({ transaction, initial, context, groups, onDone }: 
   // Until the other account is chosen, a transfer shows no category.
   const rule = values.transfer && !target ? 'none' : categoryRule(account, target);
   // A saved plain transaction that becomes a transfer may link to its other side already in the other account.
-  const linkable = Boolean(transaction && !transaction.transfer && !transaction.isSplit);
+  const linkable = Boolean(!scheduled && transaction && !transaction.transfer && !transaction.isSplit);
   const rateCode = rateCurrency(account, target, values.direction);
   const isoDate = parseDate(values.date);
   const month = isoDate?.slice(0, 7);
@@ -181,6 +187,10 @@ function TransactionFormBody({ transaction, initial, context, groups, onDone }: 
 
   const id = transaction?.id ?? '';
   const save = useCommand(async (plan: SavePlan): Promise<Saved> => {
+    if (plan.kind === 'update' && scheduled) {
+      await unwrap(api.api.scheduled[':id'].$patch({ param: { id }, json: updateScheduledBody(plan.body) }));
+      return { scheduledFor: null, linkedTo: null };
+    }
     if (plan.kind === 'update') {
       const updated = await unwrap(api.api.transactions[':id'].$patch({ param: { id }, json: plan.body }));
       return { scheduledFor: null, linkedTo: updated.linkedTo ?? null };
@@ -491,25 +501,27 @@ function TransactionFormBody({ transaction, initial, context, groups, onDone }: 
         )}
         <TextField label="Memo" value={values.memo} onChange={(event) => set({ memo: event.target.value })} error={errors.memo} />
         <FlagPicker value={values.flag} onChange={(flag) => set({ flag })} />
-        <Checkbox
-          label={
-            transaction?.cleared === 'reconciled' && values.cleared ? (
-              <span className="flex items-center gap-1">
-                Cleared (reconciled) <LockIcon className="size-4 text-brand" />
-              </span>
-            ) : (
-              'Cleared'
-            )
-          }
-          checked={values.cleared}
-          onChange={(event) => set({ cleared: event.target.checked })}
-        />
+        {!scheduled && (
+          <Checkbox
+            label={
+              transaction?.cleared === 'reconciled' && values.cleared ? (
+                <span className="flex items-center gap-1">
+                  Cleared (reconciled) <LockIcon className="size-4 text-brand" />
+                </span>
+              ) : (
+                'Cleared'
+              )
+            }
+            checked={values.cleared}
+            onChange={(event) => set({ cleared: event.target.checked })}
+          />
+        )}
         <FormError message={server.form} />
         {needsConfirmation(failure) && <ConfirmReconciled busy={save.isPending || remove.isPending} onConfirm={confirm} />}
         <Button type="submit" mutating busy={save.isPending} block>
           {transaction ? (transaction.approved ? 'Save' : 'Approve') : 'Add transaction'}
         </Button>
-        {transaction && (
+        {transaction && !scheduled && (
           <Button
             variant="ghost"
             mutating
@@ -551,7 +563,8 @@ function TransactionFormBody({ transaction, initial, context, groups, onDone }: 
  * cleared; Delete removes a transfer's both sides. Changes to reconciled transactions ask first. A saved transaction
  * that becomes a transfer toasts whether it was linked to the matching transaction in the other account.
  */
-export function TransactionForm({ transaction, prefill, onDone }: TransactionFormProps) {
+export function TransactionForm({ transaction: saved, schedule, prefill, onDone }: TransactionFormProps) {
+  const transaction = saved ?? (schedule && transactionOfSchedule(schedule));
   const [today] = useState(todayIso);
   const accounts = useQuery(accountsQuery);
   const payees = useQuery(payeesQuery);
@@ -560,6 +573,7 @@ export function TransactionForm({ transaction, prefill, onDone }: TransactionFor
   const other = accounts.data?.accounts.find((a) => a.id === transaction?.transfer?.accountId);
   const own = accounts.data?.accounts.find((a) => a.id === transaction?.accountId);
   const counterpartId =
+    !schedule &&
     transaction?.transfer && transaction.categoryId === null && own && other && !isOnBudget(own) && isOnBudget(other)
       ? transaction.transfer.transactionId
       : null;
@@ -581,6 +595,7 @@ export function TransactionForm({ transaction, prefill, onDone }: TransactionFor
   return (
     <TransactionFormBody
       transaction={transaction}
+      scheduled={schedule !== undefined}
       initial={initial}
       context={context}
       groups={categories.data.groups}

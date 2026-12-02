@@ -306,6 +306,8 @@ export interface TransactionDto {
   lines: SplitLineDto[];
   /** The Revolut round-up of this purchase, in its category: the lists leave it out and show their sum. */
   roundUp: { id: string; amount: number; amountBase: number } | null;
+  /** Entered from a scheduled transaction (see `src/shared/api/scheduled.ts`). */
+  scheduledFrom: boolean;
 }
 
 /**

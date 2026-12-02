@@ -95,6 +95,11 @@ describe('route guard', () => {
         'GET /api/accounts/:id/loan',
         'PUT /api/accounts/:id/interest-overrides/:month',
         'DELETE /api/accounts/:id/interest-overrides/:month',
+        'GET /api/scheduled',
+        'PATCH /api/scheduled/:id',
+        'DELETE /api/scheduled/:id',
+        'POST /api/scheduled/:id/enter-now',
+        'POST /api/scheduled/:id/skip',
       ]),
     );
 

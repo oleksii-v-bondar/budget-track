@@ -81,6 +81,20 @@ Keep each plan to about 8–10 tasks. A task is one reviewable unit with its own
 - Advisory lock keys in use (a new lock needs a different key; list it here): `727274002`, user commands and
   undo/redo (`COMMAND_LOCK_KEY` in `src/server/commands/run-command.ts`).
 
+### Scheduled transactions
+- `src/server/scheduled/`: a future-dated create is stored by `insertSchedule` as a `once` schedule. `enterDueSchedules`
+  (started by `startScheduleJob` in `main.ts`: at startup, then hourly; stopped on shutdown) enters every occurrence
+  with `next_date` ≤ today (`dueOccurrences`, any frequency) through `createTransaction` with a `scheduledId`, so
+  transfers, splits, FX and the payee's category work as usual; entered rows are uncleared and unapproved (Spending →
+  Review) and keep `transaction.scheduled_id`. Then the schedule moves on, or a `once` one is deleted with its lines.
+  Each schedule is one `runCommand` ("Scheduled: <payee>", undoable), which re-reads it under the lock, so a run is
+  idempotent. NBP rates for each occurrence date are quoted first (`occurrenceRates`, `createDefaultRates`); without
+  one the command fails `fx_rate_required`, which is logged as a warning and retried on the next run.
+- `transaction.scheduled_id` has no foreign key (migration 0015): it marks rows entered from a schedule (DTO
+  `scheduledFrom`) even after a `once` schedule is gone. Deleting a schedule (`DELETE /api/scheduled/:id`) clears it.
+- `/api/scheduled`: `GET` (upcoming, by `next_date`), `PATCH /:id` (planned like a new transaction; a new date must be
+  after today and moves the anchor too), `DELETE /:id`, `POST /:id/enter-now` (dated today), `POST /:id/skip`.
+
 ### Transactions (P2c)
 - Every transaction write is planned first: build a `Draft` (what the user describes) and call
   `planTransaction(db, draft, context)` in `src/server/transactions/plan.ts`. It applies spec §5.5 and §9 and returns
@@ -314,9 +328,11 @@ Keep each plan to about 8–10 tasks. A task is one reviewable unit with its own
   category to add, rename, move, hide, delete and give a target; its Reorder mode drags them with `@dnd-kit`. Home's counts (`useAttention`,
   `home/attention.ts`) and Reflect (`reflect/reflect-model.ts`) read the month views (`GET /api/budget/:month`):
   spending is the categories' net outflows (card payment categories left out), income `rta.income`. There are no
-  Scheduled, Payees or loan screens: a future-dated transaction becomes a one-time schedule on the server and the
-  sheet only toasts "Scheduled for <date>". A route whose guard or loader throws shows `ErrorScreen` (the router's
-  `defaultErrorComponent`), whose Try again runs `router.invalidate()`. Whatever makes a guard's cached auth status
+  Payees or loan screens. A future-dated transaction becomes a one-time schedule on the server (the sheet toasts
+  "Scheduled for <date>"); Spending and each register list schedules under a collapsible "Upcoming (N)"
+  (`scheduled/upcoming.tsx`), whose sheet edits one (the transaction form with `schedule`), enters it now, skips or
+  deletes it. Rows a schedule entered show a "Scheduled" chip. A route whose guard or loader throws shows
+  `ErrorScreen` (the router's `defaultErrorComponent`), whose Try again runs `router.invalidate()`. Whatever makes a guard's cached auth status
   wrong must set it, or the guards send the user to the wrong place.
 - **Tests.** The Vitest `web` project (jsdom) runs `src/web/**/*.test.{ts,tsx}`. Fake the server with
   `fakeApi({ 'GET /api/x': { body }, 'POST /api/y': (req) => json(body, 422) })` (it records `requests`), then

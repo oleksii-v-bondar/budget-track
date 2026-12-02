@@ -7,6 +7,7 @@ import { ensureBudget } from './db/seed';
 import { nbpRates } from './fx/fx-rates';
 import { startAutoSync } from './bank/bank-sync';
 import { type AppDeps, createApp } from './http/app';
+import { startScheduleJob } from './scheduled/scheduled';
 import { createLogger } from './logger';
 
 async function main(): Promise<void> {
@@ -37,10 +38,12 @@ async function main(): Promise<void> {
   });
   if (!config.enableBanking) logger.info('bank connections are off (no ENABLE_BANKING_APP_ID or no readable key file)');
   const stopAutoSync = config.enableBanking ? startAutoSync(deps) : () => {};
+  const stopScheduleJob = startScheduleJob(deps);
 
   const shutdown = (signal: NodeJS.Signals) => {
     logger.info({ signal }, 'shutting down');
     stopAutoSync();
+    stopScheduleJob();
     server.close(() => {
       database
         .close()

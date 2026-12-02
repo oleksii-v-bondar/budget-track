@@ -7,6 +7,7 @@ import { ACCOUNT_TYPE_LABELS, isForeign, isOnBudget } from '../accounts/account-
 import { AccountSettings } from '../accounts/account-settings';
 import { ReconcileForm } from '../accounts/reconcile';
 import { RevalueForm } from '../accounts/revalue';
+import { UpcomingSection } from '../scheduled/upcoming';
 import { accountsQuery } from '../accounts/accounts-api';
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
@@ -523,6 +524,7 @@ export function RegisterScreen({
           <FormError message={bulkErrorMessage(approve.error, toApprove)} />
         </div>
       )}
+      {!reviewing && !selected && <UpcomingSection accountId={account?.id} />}
       {list ?? (
         <RegisterList
           transactions={transactions}

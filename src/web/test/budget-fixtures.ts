@@ -221,6 +221,7 @@ export function transactionDto(fields: Partial<TransactionDto> & Pick<Transactio
     transfer: null,
     lines: [],
     roundUp: null,
+    scheduledFrom: false,
     ...fields,
   };
 }

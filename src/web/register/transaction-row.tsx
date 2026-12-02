@@ -1,7 +1,7 @@
 import type { FlagColor, TransactionDto } from '../../shared/api/transactions';
 import { formatMoney } from '../lib/format';
 import { cx } from '../ui/cx';
-import { CategoryNeededIcon, FlagIcon, LockIcon } from '../ui/icons';
+import { CalendarIcon, CategoryNeededIcon, FlagIcon, LockIcon } from '../ui/icons';
 import { categoryLabel, needsCategory, payeeLabel, shownAmount } from './register-days';
 
 export const FLAG_CLASSES: Record<FlagColor, string> = {
@@ -51,6 +51,16 @@ export function PendingChip() {
   return <span className="shrink-0 rounded-md bg-zero px-1.5 py-0.5 text-xs text-muted italic">Pending</span>;
 }
 
+/** A transaction entered from a scheduled one. */
+export function ScheduledChip() {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-zero px-1.5 py-0.5 text-xs text-muted">
+      <CalendarIcon className="size-3.5" />
+      Scheduled
+    </span>
+  );
+}
+
 export interface TransactionRowProps {
   transaction: TransactionDto;
   /** Whether the transaction's account is on the budget (for "Category Needed"). */
@@ -60,9 +70,10 @@ export interface TransactionRowProps {
 }
 
 /**
- * One Spending or register row: the payee ("Pending" beside it while the bank hasn't booked it), its category in a
- * chip ("Category Needed" in yellow, with a yellow edge, when a budget transaction has none) and the memo; the amount
- * (with its Revolut round-up, which a grey line names), the status icons and the account.
+ * One Spending or register row: the payee ("Pending" beside it while the bank hasn't booked it, "Scheduled" when a
+ * schedule entered it), its category in a chip ("Category Needed" in yellow, with a yellow edge, when a budget
+ * transaction has none) and the memo; the amount (with its Revolut round-up, which a grey line names), the status
+ * icons and the account.
  */
 export function TransactionRow({ transaction, onBudget, showAccount }: TransactionRowProps) {
   const missing = needsCategory(transaction, onBudget);
@@ -75,6 +86,7 @@ export function TransactionRow({ transaction, onBudget, showAccount }: Transacti
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[17px] font-semibold">{payeeLabel(transaction)}</span>
           {transaction.bankPending && <PendingChip />}
+          {transaction.scheduledFrom && <ScheduledChip />}
         </span>
         {(label || transaction.memo) && (
           <span className="mt-1.5 flex min-w-0 items-center gap-2">

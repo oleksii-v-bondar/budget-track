@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fakeApi, type FakeRequest } from '../test/fake-api';
+import type { ScheduledDto } from '../../shared/api/scheduled';
+import { fakeApi, type FakeRequest, writes } from '../test/fake-api';
 import { account, balances, category, categoryGroups, idFor, payee, registerPage, transaction } from '../test/ledger-fixtures';
 import { renderApp, SIGNED_IN } from '../test/render';
 
@@ -261,6 +262,46 @@ describe('register search and filters', () => {
     await user.click(within(chips).getByRole('button', { name: 'Remove the filter Red flag' }));
     await waitFor(() => expect(history.location.search).not.toContain('flag'));
     expect(screen.getByRole('button', { name: 'Filters (5)' })).toBeInTheDocument();
+  });
+
+  it('lists upcoming scheduled transactions above the register, marks entered ones and enters one now', async () => {
+    const rent: ScheduledDto = {
+      id: idFor('scheduled:rent'),
+      accountId: checking.id,
+      accountName: 'Checking',
+      currency: 'PLN',
+      payeeId: null,
+      payeeName: 'Landlord',
+      categoryId: null,
+      categoryName: 'Rent',
+      amount: -250_000,
+      memo: null,
+      flag: null,
+      fxRate: null,
+      transferAccountId: null,
+      frequency: 'monthly',
+      nextDate: '2026-12-04',
+      isSplit: false,
+      lines: [],
+    };
+    const entered = transaction(checking, 'rent', { payeeName: 'Landlord', approved: false, scheduledFrom: true });
+    const { requests } = fakeApi({
+      ...registerRoutes({ first: registerPage([entered, lidl], { owner: checking }) }),
+      'GET /api/scheduled': { body: { scheduled: [rent] } },
+      'POST /api/scheduled/:id/enter-now': { body: { id: idFor('txn:new') } },
+    });
+    renderApp(`/accounts/${checking.id}`);
+    const upcoming = await screen.findByRole('region', { name: 'Upcoming' });
+    expect(within(upcoming).getByRole('button', { name: 'Upcoming (1)' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(upcoming).getByRole('listitem')).toHaveTextContent('Fri, 4 DecLandlordRent-2 500,00 zł');
+    expect(within(screen.getByRole('region', { name: 'November 20, 2026' })).getAllByText('Scheduled')).toHaveLength(1);
+
+    await userEvent.click(within(upcoming).getByRole('button', { name: /Landlord/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Scheduled transaction' });
+    expect(sheet).toHaveTextContent('Monthly');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Enter now' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes(requests)).toEqual([{ method: 'POST', path: `/api/scheduled/${rent.id}/enter-now`, body: undefined }]);
   });
 
   it('says when nothing matches', async () => {

@@ -1,6 +1,7 @@
 import { type AccountDto, BASE_CURRENCY, fxRateSchema } from '../../shared/api/accounts';
 import { nameSchema } from '../../shared/api/common';
 import type { PayeeDto } from '../../shared/api/payees';
+import type { ScheduledDto, UpdateScheduledRequest } from '../../shared/api/scheduled';
 import type {
   CreateTransactionInput,
   FlagColor,
@@ -353,4 +354,55 @@ export function updateTransactionBody(
   if (values.flag !== original.flag) body.flag = values.flag;
   if (values.approve) body.approved = true;
   return body;
+}
+
+/**
+ * A scheduled transaction as the saved transaction the sheet edits (its next date as the date). A schedule keeps the
+ * category as entered and transfers only within a currency.
+ */
+export function transactionOfSchedule(schedule: ScheduledDto): TransactionDto {
+  return {
+    id: schedule.id,
+    accountId: schedule.accountId,
+    accountName: schedule.accountName,
+    currency: schedule.currency,
+    date: schedule.nextDate,
+    payeeId: schedule.payeeId,
+    payeeName: schedule.payeeName,
+    categoryId: schedule.categoryId,
+    categoryName: schedule.categoryName,
+    memo: schedule.memo,
+    amount: schedule.amount,
+    amountBase: schedule.amount,
+    fxRate: schedule.fxRate,
+    fxRateManual: schedule.fxRate !== null,
+    effectiveRate: null,
+    cleared: 'uncleared',
+    approved: true,
+    bankPending: false,
+    flag: schedule.flag,
+    isStartingBalance: false,
+    isSplit: schedule.isSplit,
+    transfer:
+      schedule.transferAccountId === null
+        ? null
+        : {
+            accountId: schedule.transferAccountId,
+            accountName: '',
+            transactionId: '',
+            splitLineId: null,
+            amount: -schedule.amount,
+            currency: schedule.currency,
+            effectiveRate: null,
+          },
+    lines: schedule.lines.map((line) => ({ ...line, amountBase: line.amount, transfer: null })),
+    roundUp: null,
+    scheduledFrom: false,
+  };
+}
+
+/** PATCH /api/scheduled/:id: the fields of a transaction edit that a schedule takes. */
+export function updateScheduledBody(body: Omit<UpdateTransactionRequest, 'confirmReconciled'>): UpdateScheduledRequest {
+  const { accountId, date, payeeId, payeeName, categoryId, memo, amount, fxRate, flag, lines } = body;
+  return { accountId, date, payeeId, payeeName, categoryId, memo, amount, fxRate, flag, lines };
 }
