@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ScheduledDto } from '../../shared/api/scheduled';
@@ -111,8 +111,9 @@ describe('register', () => {
     const { history } = renderApp('/transactions');
     const user = userEvent.setup();
     expect(await screen.findByText('New transactions')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Review' }));
-    await waitFor(() => expect(history.location.search).toBe('?unapproved=true'));
+    expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/review');
+    // The review's list view.
+    await act(() => history.push('/transactions?unapproved=true'));
     await waitFor(() => expect(registerPaths(requests).at(-1)).toBe('/api/transactions?unapproved=true'));
     expect(await screen.findByText('2 to review')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull();

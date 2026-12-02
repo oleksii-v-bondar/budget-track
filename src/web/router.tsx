@@ -21,6 +21,7 @@ import { authStatusQuery } from './lib/query';
 import { filtersFromSearch } from './register/filters';
 import { ReflectScreen } from './reflect/reflect-screen';
 import { RegisterScreen } from './register/register-screen';
+import { FullScreenLayout, ReviewScreen, reviewSearch } from './review/review-screen';
 import { SettingsScreen } from './settings/settings-screen';
 import { AppShell, AuthLayout } from './shell/app-shell';
 import { OfflineBanner } from './shell/offline-banner';
@@ -177,9 +178,32 @@ const appRoutes = [
   createRoute({ getParentRoute: () => appLayout, path: 'reflect', component: ReflectScreen }),
 ] as const;
 
+// Full-screen pages (no tab bar), signed in like the app shell's.
+const fullScreenLayout = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'full-screen',
+  beforeLoad: async ({ context, location }) => {
+    const status = await context.queryClient.ensureQueryData(authStatusQuery);
+    if (!status.authenticated) throw redirect({ to: '/login', search: { redirect: safeRedirect(location.href) } });
+  },
+  component: FullScreenLayout,
+});
+
+/** Review: the new transactions one card at a time; `?accountId=…` for one account's. */
+const reviewRoute = createRoute({
+  getParentRoute: () => fullScreenLayout,
+  path: 'review',
+  validateSearch: reviewSearch,
+  component: function ReviewRoute() {
+    const { accountId } = useSearch({ from: '/full-screen/review' });
+    return <ReviewScreen key={accountId ?? 'all'} accountId={accountId} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   authLayout.addChildren([loginRoute]),
   appLayout.addChildren(appRoutes),
+  fullScreenLayout.addChildren([reviewRoute]),
 ]);
 
 /** The app's router; tests pass a memory history. */

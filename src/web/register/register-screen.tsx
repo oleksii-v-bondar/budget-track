@@ -240,21 +240,21 @@ function SearchBar({
   );
 }
 
-/** "(N) New transactions [Review]": shows only the unapproved ones (bank imports) to approve them. */
-function ReviewCard({ count, onReview }: { count: number; onReview: () => void }) {
+/** "(N) New transactions [Review]": opens the review of the unapproved ones (bank imports), one card at a time. */
+function ReviewCard({ count, accountId }: { count: number; accountId: string | undefined }) {
   return (
     <div className="mx-4 mb-3 flex items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-3">
       <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-brand-light px-2 text-[15px] font-bold text-indigo-200 tabular-nums">
         {count}
       </span>
       <span className="flex-1 text-[17px]">New transaction{count === 1 ? '' : 's'}</span>
-      <button
-        type="button"
-        onClick={onReview}
+      <Link
+        to="/review"
+        search={accountId ? { accountId } : {}}
         className="flex min-h-10 items-center rounded-full bg-brand-light px-7 text-[17px] font-semibold text-brand hover:bg-brand-light/70"
       >
         Review
-      </button>
+      </Link>
     </div>
   );
 }
@@ -618,9 +618,7 @@ export function RegisterScreen({
           onDone={() => onFiltersChange({ ...filters, unapproved: undefined })}
         />
       ) : (
-        unapproved > 0 && !selected && (
-          <ReviewCard count={unapproved} onReview={() => onFiltersChange({ ...filters, unapproved: true })} />
-        )
+        unapproved > 0 && !selected && <ReviewCard count={unapproved} accountId={account?.id} />
       )}
       {approve.error && (
         <div className="mx-4 mb-3">
