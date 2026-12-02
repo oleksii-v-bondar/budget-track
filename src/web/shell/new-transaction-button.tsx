@@ -1,9 +1,9 @@
 import { useLocation, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { FullSheet } from '../transactions/full-sheet';
 import { TransactionForm } from '../transactions/transaction-form';
 import { cx } from '../ui/cx';
 import { PlusIcon } from '../ui/icons';
-import { Sheet } from '../ui/sheet';
 
 /** True while the page is being scrolled down (away from the top); false at the top and as soon as it scrolls up. */
 export function useScrollingDown(): boolean {
@@ -54,9 +54,9 @@ export function NewTransactionButton() {
           </span>
         </button>
       </div>
-      <Sheet open={open} onClose={close} title="New transaction" size="full">
-        <TransactionForm prefill={accountId ? { accountId } : {}} onDone={close} />
-      </Sheet>
+      <FullSheet open={open} onClose={close} label="New transaction">
+        {open && <TransactionForm prefill={accountId ? { accountId } : {}} onDone={close} onClose={close} />}
+      </FullSheet>
     </>
   );
 }
