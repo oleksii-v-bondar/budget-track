@@ -15,14 +15,15 @@ installable phone web app, dark and laid out like YNAB's iOS app (tabs Home · P
   calculator keypad, moves money, sets a target, lists the activity, keeps a note and hides the category. Credit card
   payment categories show what paying the card in full needs. Edit mode adds, renames, reorders, hides and deletes
   groups and categories.
-- **Spending**: every account's transactions by date, with search, filters, bulk changes, and a review of new
-  (imported) transactions to approve one by one or all at once.
+- **Spending**: every account's transactions by date (pending bank imports in a section of their own), with search,
+  filters, bulk changes, and a review of new (imported) transactions: a card at a time (swipe right to approve, left
+  to skip, Undo) or all at once from their list.
 - **Accounts**: cash, credit and tracking accounts in PLN or another currency (shown also as ≈ PLN at the latest NBP
   rate), grouped with totals; add, edit, close (with an adjustment), reopen and delete. Each account's register has
   its balances, rows by date, search, filters, bulk changes, reconcile, and revalue for foreign accounts.
 - **Reflect**: a month's spending breakdown by category, and income against spending over the last six months.
-- **Transactions**: outflow/inflow with a keypad, payee autocomplete (new payees and transfers), category, date, memo,
-  flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction: Spending and the
+- **Transactions**: Spending, Income or Transfer with a keypad, payee autocomplete (new payees and transfers), category
+  (or a new one, or a credit card payment), date, memo, flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction: Spending and the
   registers list it under "Upcoming" (edit, enter now, skip, delete), and the server enters it on its date as a
   transaction to review, marked "Scheduled".
 - **Bank connections** (optional): PKO BP, Revolut and other Polish banks through Enable Banking; imported
