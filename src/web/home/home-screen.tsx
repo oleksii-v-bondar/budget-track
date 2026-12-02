@@ -90,8 +90,7 @@ function WelcomeCard({ review, overspent, rta }: { review: number; overspent: nu
               badge={<span className={cx(COUNT, 'bg-brand-light text-base text-indigo-200')}>{review}</span>}
               label={review === 1 ? 'New transaction' : 'New transactions'}
               action={
-                // Spending's card-stack review; `href` wins over `to` while /review isn't in this branch's router.
-                <Link to="." href="/review" className={ACTION}>
+                <Link to="/review" search={{}} className={ACTION}>
                   Review
                 </Link>
               }
