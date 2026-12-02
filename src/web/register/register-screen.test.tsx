@@ -46,10 +46,7 @@ describe('register', () => {
     const { requests } = fakeApi(registerRoutes({ first: registerPage([lidl, salary, kiosk], { owner: checking }) }));
     renderApp(`/accounts/${checking.id}`);
     const header = await screen.findByRole('region', { name: 'Balances' });
-    expect(screen.getByRole('heading', { name: 'Checking', level: 1 })).toBeInTheDocument();
-    expect(within(header).getByTestId('working-balance')).toHaveTextContent('900,00 zł');
-    expect(within(header).queryByText('Cleared')).toBeNull();
-    await userEvent.click(within(header).getByRole('button', { name: /Working Balance/ }));
+    expect(within(header).getByRole('heading', { name: 'Checking' })).toBeInTheDocument();
     expect(within(header).getByText('Cleared').nextSibling).toHaveTextContent('925,00 zł');
     expect(within(header).getByText('Uncleared').nextSibling).toHaveTextContent('-25,00 zł');
     expect(within(header).getByText('Working').nextSibling).toHaveTextContent('900,00 zł');

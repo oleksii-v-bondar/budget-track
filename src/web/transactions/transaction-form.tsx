@@ -86,6 +86,8 @@ export interface TransactionFormProps {
    * button. Without it the form sits in another container (the kit's Sheet, a page).
    */
   onClose?: () => void;
+  /** On a page of its own (`/transactions/new`): the floating button keeps clear of the tab bar. */
+  page?: boolean;
 }
 
 /** One save: what the form sends. */
@@ -224,9 +226,14 @@ function TransferAmountRow({
 }
 
 /** The sheet's floating submit button: "✓ Approve" for a transaction waiting for approval, otherwise Save. */
-function SubmitButton({ busy, approve, children }: { busy: boolean; approve: boolean; children: ReactNode }) {
+function SubmitButton({ busy, approve, page, children }: { busy: boolean; approve: boolean; page: boolean; children: ReactNode }) {
   return (
-    <div className="pointer-events-none sticky bottom-0 z-10 -mb-2 flex justify-end pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div
+      className={cx(
+        'pointer-events-none sticky z-10 -mb-2 flex justify-end pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        page ? 'bottom-[5.5rem]' : 'bottom-0',
+      )}
+    >
       <Button
         type="submit"
         mutating
@@ -247,7 +254,7 @@ interface BodyProps extends Omit<TransactionFormProps, 'schedule'> {
   groups: CategoryGroupDto[];
 }
 
-function TransactionFormBody({ transaction, scheduled, initial, context, groups, onDone, onClose }: BodyProps) {
+function TransactionFormBody({ transaction, scheduled, initial, context, groups, onDone, onClose, page = false }: BodyProps) {
   const [today] = useState(todayIso);
   const [values, setValues] = useState(initial);
   const [checked, setChecked] = useState<Record<string, string>>({});
@@ -708,7 +715,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
                   : 'Delete transaction'}
             </Button>
           )}
-          <SubmitButton busy={save.isPending} approve={unapproved}>
+          <SubmitButton busy={save.isPending} approve={unapproved} page={page}>
             {transaction ? (unapproved ? 'Approve' : 'Save') : 'Add transaction'}
           </SubmitButton>
         </div>
@@ -752,7 +759,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
  * (a transfer's both sides) and Save. Changes to reconciled transactions ask first. A saved transaction that becomes
  * a transfer toasts whether it was linked to the matching transaction in the other account.
  */
-export function TransactionForm({ transaction: saved, schedule, prefill, onDone, onClose }: TransactionFormProps) {
+export function TransactionForm({ transaction: saved, schedule, prefill, onDone, onClose, page }: TransactionFormProps) {
   const transaction = saved ?? (schedule && transactionOfSchedule(schedule));
   const [today] = useState(todayIso);
   const accounts = useQuery(accountsQuery);
@@ -790,6 +797,7 @@ export function TransactionForm({ transaction: saved, schedule, prefill, onDone,
       groups={categories.data.groups}
       onDone={onDone}
       onClose={onClose}
+      page={page}
     />
   );
 }

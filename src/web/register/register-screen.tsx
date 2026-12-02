@@ -12,9 +12,8 @@ import { accountsQuery } from '../accounts/accounts-api';
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
 import { formatDayHeading, formatMoney } from '../lib/format';
-import { BackLink, ScreenHeader } from '../shell/screen-header';
+import { BackLink, PILL_BUTTON, ROUND_BUTTON, ScreenHeader } from '../shell/screen-header';
 import { categoriesQuery, payeesQuery } from '../transactions/lookups';
-import { LinkIcon } from '../transactions/icons';
 import { TransactionSheet } from '../transactions/transaction-sheet';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
@@ -26,18 +25,14 @@ import { BulkActions, bulkErrorMessage } from './bulk-actions';
 import { FilterForm } from './filter-form';
 import { MarkTransfer } from './mark-transfer';
 import { filterChips, type RegisterFilters, registerParams } from './filters';
-import { bankStatusQuery, registerQuery } from './register-api';
+import { registerQuery } from './register-api';
 import { groupByDate, payeeLabel, shownAmount } from './register-days';
 import { TransactionRow } from './transaction-row';
-
-/** The register's actions: small pills in one centred row. */
-const HEADER_ACTION =
-  'inline-flex min-h-9 shrink-0 items-center rounded-full bg-raised px-4 text-sm font-semibold text-white ring-1 ring-white/5 hover:bg-white/10';
 
 function Balance({ label, minor, currency }: { label: string; minor: number; currency: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted">{label}</dt>
+      <dt className="text-sm text-muted">{label}</dt>
       <dd className={cx('font-semibold tabular-nums whitespace-nowrap', minor < 0 && 'text-red-400')}>
         {formatMoney(minor, currency)}
       </dd>
@@ -45,67 +40,31 @@ function Balance({ label, minor, currency }: { label: string; minor: number; cur
   );
 }
 
-/** The top bar's title of an account's register: its name, and "Linked" when a bank connection syncs it. */
-function RegisterTitle({ account }: { account: AccountDto }) {
-  const bank = useQuery({ ...bankStatusQuery, retry: false });
-  const linked = bank.data?.connections.some((c) => c.accounts.some((a) => a.accountId === account.id)) ?? false;
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <BackLink to="/accounts" label="Accounts" />
-      <div className="min-w-0">
-        <h1 className="truncate text-[17px] leading-tight font-bold">{account.name}</h1>
-        <p className="flex items-center gap-1 truncate text-[13px] text-muted">
-          {linked ? (
-            <>
-              <LinkIcon className="size-3.5" />
-              Linked
-            </>
-          ) : (
-            ACCOUNT_TYPE_LABELS[account.type]
-          )}
-          {account.closed && ' · Closed'}
-        </p>
-      </div>
-    </div>
-  );
-}
+/** The register header's actions: compact, in one row that scrolls sideways on a narrow phone. */
+const HEADER_ACTION =
+  'inline-flex min-h-10 shrink-0 items-center rounded-full bg-raised px-4 text-sm font-semibold text-white ring-1 ring-white/5 hover:bg-white/10';
 
-/**
- * Spec §11 Register header: the account's working balance, big and centred; tapping it shows the cleared and
- * uncleared balances. Then Reconcile, Revalue (foreign accounts) and Edit account.
- */
+/** Spec §11 Register header: the account's cleared, uncleared and working balance, in its currency. */
 function RegisterHeader({ account, balance }: { account: AccountDto; balance: AccountBalances }) {
   const [open, setOpen] = useState<'edit' | 'reconcile' | 'revalue' | null>(null);
-  const [details, setDetails] = useState(false);
   const close = () => setOpen(null);
   const navigate = useNavigate();
   return (
-    <section aria-label="Balances" className="flex flex-col items-center px-4 pb-3 text-center">
-      <button
-        type="button"
-        aria-expanded={details}
-        onClick={() => setDetails(!details)}
-        className="flex flex-col items-center rounded-2xl px-4 py-1 hover:bg-white/5"
-      >
-        <span
-          data-testid="working-balance"
-          className={cx('text-xl font-bold tabular-nums whitespace-nowrap', balance.working < 0 && 'text-red-400')}
-        >
-          {formatMoney(balance.working, account.currency)}
-        </span>
-        <span className="text-[17px]">Working Balance</span>
-      </button>
+    <section aria-label="Balances" className="px-4 pb-2">
+      <h2 className="mt-4 truncate text-[34px] leading-tight font-bold tracking-tight">{account.name}</h2>
+      <p className="text-muted">
+        {ACCOUNT_TYPE_LABELS[account.type]}
+        {account.closed && ' · Closed'}
+      </p>
+      <dl className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-surface p-4">
+        <Balance label="Cleared" minor={balance.cleared} currency={account.currency} />
+        <Balance label="Uncleared" minor={balance.uncleared} currency={account.currency} />
+        <Balance label="Working" minor={balance.working} currency={account.currency} />
+      </dl>
       {isForeign(account) && account.balanceAtLatestRate !== null && (
-        <p className="text-sm text-muted">≈ {formatMoney(account.balanceAtLatestRate)}</p>
+        <p className="mt-1 text-right text-sm text-muted">≈ {formatMoney(account.balanceAtLatestRate)}</p>
       )}
-      {details && (
-        <dl className="mt-2 grid w-full grid-cols-3 gap-2 rounded-2xl bg-surface p-3">
-          <Balance label="Cleared" minor={balance.cleared} currency={account.currency} />
-          <Balance label="Uncleared" minor={balance.uncleared} currency={account.currency} />
-          <Balance label="Working" minor={balance.working} currency={account.currency} />
-        </dl>
-      )}
-      <div className="mt-3 flex max-w-full gap-2 overflow-x-auto">
+      <div className="mt-3 flex gap-2 overflow-x-auto">
         {!account.closed && (
           <button type="button" className={HEADER_ACTION} onClick={() => setOpen('reconcile')}>
             Reconcile
@@ -463,7 +422,7 @@ function RegisterList(props: RegisterListProps) {
   );
 }
 
-/** The top bar's search and Select buttons, in one glassy pill as in YNAB. */
+/** The top bar's search and Select buttons: the round search button inside the Select pill, as in YNAB. */
 function SearchSelect({
   searching,
   selecting,
@@ -476,12 +435,12 @@ function SearchSelect({
   onSelect: () => void;
 }) {
   return (
-    <div className="flex h-11 shrink-0 items-center rounded-full bg-raised ring-1 ring-white/5">
+    <div className={cx(PILL_BUTTON, 'gap-0 p-0')}>
       <button
         type="button"
         aria-label="Search"
         aria-expanded={searching}
-        className={cx('flex size-11 items-center justify-center rounded-full hover:bg-white/10', searching && 'text-brand')}
+        className={cx(ROUND_BUTTON, 'shadow-none', searching && 'text-brand')}
         onClick={onSearch}
       >
         <SearchIcon className="size-[22px]" />
@@ -489,7 +448,7 @@ function SearchSelect({
       <button
         type="button"
         aria-pressed={selecting}
-        className={cx('h-11 rounded-full pr-5 pl-1.5 font-semibold hover:bg-white/10', selecting && 'text-brand')}
+        className={cx('h-11 rounded-full pr-5 pl-2.5 font-semibold', selecting && 'text-brand')}
         onClick={onSelect}
       >
         Select
@@ -544,7 +503,7 @@ export function RegisterScreen({
   const header = (account: AccountDto | null, actions?: ReactNode) => (
     <ScreenHeader
       title={account ? undefined : 'Spending'}
-      left={account && <RegisterTitle account={account} />}
+      left={account && <BackLink to="/accounts" label="Accounts" />}
       actions={actions}
     />
   );
