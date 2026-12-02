@@ -8,12 +8,13 @@ import { formatDate, formatMoney } from '../lib/format';
 import { formatRate, rateInput } from '../lib/fx';
 import { Button } from '../ui/button';
 import { FormError, TextField } from '../ui/field';
+import { FIELD_CARD, LIST_CARD, SHEET_BUTTON } from './sheet-styles';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right font-medium tabular-nums">{children}</dd>
+    <div className="flex justify-between gap-3 px-5 py-3 text-[17px]">
+      <dt className="text-gray-300">{label}</dt>
+      <dd className="text-right font-semibold tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -35,7 +36,7 @@ export function RevalueForm({ account, onDone }: { account: AccountDto; onDone: 
 
   return (
     <div className="flex flex-col gap-4">
-      <dl className="flex flex-col gap-2">
+      <dl className={LIST_CARD}>
         <Row label="Balance">{formatMoney(account.balance.working, account.currency)}</Row>
         <Row label="Booked in PLN">{formatMoney(booked)}</Row>
         {account.latestRate && (
@@ -45,14 +46,16 @@ export function RevalueForm({ account, onDone }: { account: AccountDto; onDone: 
         )}
         {rate !== null && <Row label="Worth at this rate">{formatMoney(booked + difference!)}</Row>}
       </dl>
-      <TextField
-        label={`Exchange rate (PLN per ${account.currency})`}
-        value={fxRate}
-        onChange={(e) => setFxRate(e.target.value)}
-        hint={account.latestRate ? 'Leave it empty for the NBP rate.' : "There's no NBP rate: enter the rate."}
-        error={typed && !typed.success ? typed.error.issues[0]?.message : errors.fields.fxRate}
-        inputMode="decimal"
-      />
+      <div className={FIELD_CARD}>
+        <TextField
+          label={`Exchange rate (PLN per ${account.currency})`}
+          value={fxRate}
+          onChange={(e) => setFxRate(e.target.value)}
+          hint={account.latestRate ? 'Leave it empty for the NBP rate.' : "There's no NBP rate: enter the rate."}
+          error={typed && !typed.success ? typed.error.issues[0]?.message : errors.fields.fxRate}
+          inputMode="decimal"
+        />
+      </div>
       {difference !== null && (
         <p className="text-lg" data-testid="revalue-difference">
           Difference: <strong className="tabular-nums">{formatMoney(difference)}</strong>
@@ -63,6 +66,7 @@ export function RevalueForm({ account, onDone }: { account: AccountDto; onDone: 
         mutating
         busy={revalue.isPending}
         block
+        className={SHEET_BUTTON}
         disabled={difference === null || difference === 0}
         onClick={() => revalue.mutate(typed?.success ? typed.data : undefined, { onSuccess: onDone })}
       >

@@ -8,9 +8,11 @@ import { formatDate, formatMoney } from '../lib/format';
 import { rateInput } from '../lib/fx';
 import { AmountField, readAmount } from '../ui/amount-field';
 import { Button } from '../ui/button';
+import { cx } from '../ui/cx';
 import { FormError, TextField } from '../ui/field';
 import { LoadError, Loading } from '../ui/load-state';
 import { reconcileStatusQuery } from './accounts-api';
+import { FIELD_CARD, SHEET_BUTTON } from './sheet-styles';
 
 /**
  * Spec §10 "Reconcile flow", in the account's currency: "Is your cleared balance X?" Yes reconciles. No asks for the
@@ -43,18 +45,20 @@ export function ReconcileForm({ account, onDone }: { account: AccountDto; onDone
   if (!mismatch) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-lg">
-          Is your cleared balance <strong className="whitespace-nowrap">{money(clearedBalance)}</strong>?
-        </p>
-        <p className="text-muted">Compare it with your bank. Yes marks every cleared transaction as reconciled.</p>
-        {last}
+        <div className={cx(FIELD_CARD, 'items-center gap-2 py-6 text-center')}>
+          <p className="text-xl">
+            Is your cleared balance <strong className="whitespace-nowrap">{money(clearedBalance)}</strong>?
+          </p>
+          <p className="text-gray-300">Compare it with your bank. Yes marks every cleared transaction as reconciled.</p>
+          {last}
+        </div>
         <FormError message={errors.form} />
         <div className="flex gap-3">
-          <Button variant="secondary" className="flex-1" onClick={() => setMismatch(true)}>
+          <Button variant="secondary" className={cx(SHEET_BUTTON, 'flex-1')} onClick={() => setMismatch(true)}>
             No
           </Button>
           <Button
-            className="flex-1"
+            className={cx(SHEET_BUTTON, 'flex-1')}
             mutating
             busy={reconcile.isPending}
             onClick={() => reconcile.mutate({ statementBalance: clearedBalance, createAdjustment: false }, { onSuccess: onDone })}
@@ -74,34 +78,43 @@ export function ReconcileForm({ account, onDone }: { account: AccountDto; onDone
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted">Your cleared balance is {money(clearedBalance)}.</p>
-      <AmountField
-        label="Statement balance"
-        currency={currency}
-        value={statement}
-        onChange={setStatement}
-        error={amount && !amount.ok ? amount.error : errors.fields.statementBalance}
-      />
-      {difference !== null && (
-        <p className="text-lg" data-testid="reconcile-difference">
-          Difference: <strong className="tabular-nums">{money(difference)}</strong>
-        </p>
-      )}
-      {difference !== null && difference !== 0 && currency !== BASE_CURRENCY && (
-        <TextField
-          label={`Exchange rate (PLN per ${currency})`}
-          value={fxRate}
-          onChange={(e) => setFxRate(e.target.value)}
-          hint="For the adjustment. Leave it empty for today's NBP rate."
-          error={errors.fields.fxRate}
-          inputMode="decimal"
+      <div className={FIELD_CARD}>
+        <p className="text-gray-300">Your cleared balance is {money(clearedBalance)}.</p>
+        <AmountField
+          label="Statement balance"
+          currency={currency}
+          value={statement}
+          onChange={setStatement}
+          error={amount && !amount.ok ? amount.error : errors.fields.statementBalance}
         />
-      )}
+        {difference !== null && (
+          <p className="text-lg" data-testid="reconcile-difference">
+            Difference: <strong className="tabular-nums">{money(difference)}</strong>
+          </p>
+        )}
+        {difference !== null && difference !== 0 && currency !== BASE_CURRENCY && (
+          <TextField
+            label={`Exchange rate (PLN per ${currency})`}
+            value={fxRate}
+            onChange={(e) => setFxRate(e.target.value)}
+            hint="For the adjustment. Leave it empty for today's NBP rate."
+            error={errors.fields.fxRate}
+            inputMode="decimal"
+          />
+        )}
+      </div>
       <FormError message={errors.form} />
-      <Button mutating busy={reconcile.isPending} block disabled={difference === null} onClick={finish}>
+      <Button
+        mutating
+        busy={reconcile.isPending}
+        block
+        className={SHEET_BUTTON}
+        disabled={difference === null}
+        onClick={finish}
+      >
         {difference === 0 ? 'Finish' : 'Create adjustment & finish'}
       </Button>
-      <Button variant="secondary" block onClick={onDone}>
+      <Button variant="secondary" block className={SHEET_BUTTON} onClick={onDone}>
         Keep reviewing
       </Button>
     </div>
