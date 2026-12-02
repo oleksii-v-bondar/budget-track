@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import { useOnline } from '../lib/online';
 import { cx } from './cx';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'tinted' | 'ghost' | 'danger';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -16,9 +16,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-brand text-white hover:bg-brand-dark disabled:bg-zero disabled:text-muted',
-  secondary: 'bg-raised text-white ring-1 ring-line hover:bg-white/10 disabled:text-muted',
-  ghost: 'text-brand hover:bg-brand-light disabled:text-muted disabled:hover:bg-transparent',
-  danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-zero disabled:text-muted',
+  secondary: 'bg-raised text-white hover:bg-white/10 disabled:text-muted',
+  // YNAB's indigo-on-indigo pills: Cover, Review, Edit Target.
+  tinted: 'bg-brand-light text-link hover:bg-brand-light/70 disabled:bg-zero disabled:text-muted',
+  ghost: 'text-link hover:bg-brand-light disabled:text-muted disabled:hover:bg-transparent',
+  danger: 'bg-danger text-white hover:bg-danger/85 disabled:bg-zero disabled:text-muted',
 };
 
 /** The kit's button. It is `type="button"` unless told otherwise, so only an explicit submit button submits a form. */
@@ -43,7 +45,7 @@ export function Button({
       aria-busy={busy || undefined}
       title={offline ? "You're offline" : title}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold transition-colors',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[17px] font-semibold transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed',
         VARIANTS[variant],
         block && 'w-full',

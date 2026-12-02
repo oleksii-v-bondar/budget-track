@@ -37,7 +37,7 @@ export function Tabs<T extends string>({ label, value, tabs, onChange, children 
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4"
+        className="flex gap-1 overflow-x-auto rounded-full bg-raised p-1"
       >
         {tabs.map((tab) => {
           const selected = tab.value === value;
@@ -52,8 +52,8 @@ export function Tabs<T extends string>({ label, value, tabs, onChange, children 
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.value)}
               className={cx(
-                '-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold whitespace-nowrap',
-                selected ? 'border-brand text-brand' : 'border-transparent text-muted',
+                'min-h-9 flex-1 shrink-0 rounded-full px-3 text-[15px] font-semibold whitespace-nowrap',
+                selected ? 'bg-zero text-white' : 'text-muted',
               )}
             >
               {tab.label}

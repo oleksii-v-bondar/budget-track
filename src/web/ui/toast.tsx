@@ -57,15 +57,15 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cx(
-        'flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-white shadow-lg',
-        tone === 'error' ? 'bg-red-700' : 'bg-raised ring-1 ring-line',
+        'flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] text-white shadow-[0_8px_28px_rgb(0_0_0/0.5)] backdrop-blur-xl',
+        tone === 'error' ? 'bg-danger/95' : 'bg-glass ring-1 ring-white/12',
       )}
     >
       <span className="flex-1">{toast.message}</span>
       {toast.action && (
         <button
           type="button"
-          className="pointer-events-auto font-semibold text-brand uppercase"
+          className="pointer-events-auto shrink-0 rounded-full bg-white/12 px-4 py-1.5 font-semibold text-white hover:bg-white/20"
           onClick={() => {
             onDismiss(id);
             toast.action!.onClick();

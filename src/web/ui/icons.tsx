@@ -268,3 +268,88 @@ export const CalendarIcon = (props: IconProps) => (
     <path d="M3 10h18M8 3v4M16 3v4" />
   </Icon>
 );
+
+/** Auto-Assign: a lightning bolt. */
+export const BoltIcon = (props: IconProps) => (
+  <Icon {...props} fill="currentColor" stroke="none">
+    <path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6Z" />
+  </Icon>
+);
+
+/** Move Money: a bold arrow to the right. */
+export const ArrowRightIcon = (props: IconProps) => (
+  <Icon {...props} fill="currentColor" stroke="none">
+    <path d="M3 9.5h10V5l8 7-8 7v-4.5H3Z" />
+  </Icon>
+);
+
+/** Snooze: a big and a small z ("zᶻ"). */
+export const SnoozeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 11h7l-7 9h7M14 4h6l-6 7h6" />
+  </Icon>
+);
+
+/** Clear: an x in a filled disc (the keypad's ⊗). */
+export const ClearCircleIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
+    <path d="m8.5 8.5 7 7M15.5 8.5l-7 7" className="stroke-page" />
+  </Icon>
+);
+
+/** Equals, for the keypad. */
+export const EqualsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 9h14M5 15h14" />
+  </Icon>
+);
+
+export const MinusIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
+/** Collapse/Expand: a chevron up over a chevron down. */
+export const ExpandIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="m7 9 5-5 5 5M7 15l5 5 5-5" />
+  </Icon>
+);
+
+/** Hide Progress Bars: two bars. */
+export const BarsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="3" y="5" width="18" height="5" rx="2.5" fill="currentColor" stroke="none" />
+    <rect x="3" y="14" width="18" height="5" rx="2.5" />
+  </Icon>
+);
+
+/** Rename: a text cursor in a box. */
+export const RenameIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9 7H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4M15 7h4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4M12 4v16M10 4h4M10 20h4" />
+  </Icon>
+);
+
+/** Hide: an eye struck through. */
+export const EyeOffIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.6 3.4M6.6 6.6A17 17 0 0 0 2.5 12S6 19 12 19a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
+  </Icon>
+);
+
+export const TrashIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3" />
+  </Icon>
+);
+
+/** Recent moves and history: a clock with an arrow around it. */
+export const HistoryIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5M12 7v5l3 2" />
+  </Icon>
+);

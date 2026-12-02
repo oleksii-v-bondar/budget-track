@@ -28,9 +28,9 @@ export type DateFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' 
 
 const controlClass = (error: string | null | undefined) =>
   cx(
-    'min-h-11 rounded-xl border bg-raised px-3 text-base text-white outline-none placeholder:text-muted',
+    'min-h-12 rounded-xl border bg-raised px-4 text-[17px] text-white outline-none placeholder:text-muted',
     'focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:opacity-60',
-    error ? 'border-red-500' : 'border-line',
+    error ? 'border-red-500' : 'border-transparent',
   );
 
 /** The label above a control, its hint or error underneath, and the ids that tie them together. */
@@ -47,7 +47,7 @@ function useField({ label, error, hint }: FieldProps, id: string | undefined, cl
   };
   const frame = (child: ReactNode) => (
     <div className={cx('flex flex-col gap-1', className)}>
-      <label htmlFor={controlId} className="text-sm font-medium text-gray-200">
+      <label htmlFor={controlId} className="px-1 text-sm font-medium text-muted">
         {label}
       </label>
       {child}
@@ -132,7 +132,7 @@ export interface SegmentedControlProps<T extends string> {
 /** Two or three mutually exclusive choices side by side (e.g. Outflow / Inflow). */
 export function SegmentedControl<T extends string>({ label, value, options, onChange }: SegmentedControlProps<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-raised p-1">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-raised p-1">
       {options.map((option) => (
         <button
           key={option.value}
@@ -141,7 +141,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
           aria-checked={option.value === value}
           onClick={() => onChange(option.value)}
           className={cx(
-            'min-h-9 rounded-lg px-3 text-sm font-semibold',
+            'min-h-9 rounded-full px-3 text-[15px] font-semibold',
             option.value === value ? 'bg-zero text-white' : 'text-muted',
           )}
         >
@@ -149,5 +149,45 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
         </button>
       ))}
     </div>
+  );
+}
+
+export interface SwitchProps {
+  label: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  /** A leading icon. */
+  icon?: ReactNode;
+}
+
+/** An iOS switch with its label on the left (e.g. "Snooze for this month"). */
+export function Switch({ label, checked, onChange, disabled, icon }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-12 w-full items-center gap-3 text-left text-[17px] disabled:opacity-60"
+    >
+      {icon && <span className="flex size-6 shrink-0 items-center justify-center text-muted">{icon}</span>}
+      <span className="min-w-0 flex-1">{label}</span>
+      <span
+        aria-hidden="true"
+        className={cx(
+          'relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors',
+          checked ? 'bg-income' : 'bg-zero',
+        )}
+      >
+        <span
+          className={cx(
+            'absolute top-0.5 size-[27px] rounded-full bg-white shadow transition-transform',
+            checked ? 'translate-x-[22px]' : 'translate-x-0.5',
+          )}
+        />
+      </span>
+    </button>
   );
 }

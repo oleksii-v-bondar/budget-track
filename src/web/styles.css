@@ -1,24 +1,47 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens (dark only, like YNAB's iOS app): a near-black page, navy surfaces with thin dividers, lime for money
- * that's fine and indigo (`brand`) for links, the active tab and primary buttons.
+ * Design tokens (dark only, like YNAB's iOS app): a near-black navy page, slightly lighter list and sheet surfaces
+ * with thin dividers, lime for money that's fine, yellow for money that's short, red for overspending and indigo
+ * (`brand`) for links, the active tab and primary buttons. Type follows the system (SF on Apple devices).
  */
 @theme {
-  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  --color-brand: #6c6ff7;
-  --color-brand-dark: #5558e3;
-  --color-brand-light: #262a5e;
-  --color-lime: #8bc34a;
-  --color-lime-dark: #4f7a2a;
-  --color-income: #4caf7d;
-  --color-page: #0a0c16;
-  --color-header: #070913;
-  --color-surface: #141a33;
-  --color-raised: #1c2238;
-  --color-line: #232a45;
-  --color-zero: #3a4055;
-  --color-muted: #9aa0b4;
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --color-brand: #5d5af3;
+  --color-brand-dark: #4b47de;
+  /* Indigo-tinted backgrounds: Cover / Review / Edit Target buttons, the row being assigned. */
+  --color-brand-light: #24235a;
+  /* Indigo text on dark and tinted backgrounds. */
+  --color-link: #7d7ff8;
+  --color-lime: #7cc430;
+  --color-lime-dark: #3d6a14;
+  /* Text on a lime pill or banner. */
+  --color-lime-ink: #133b02;
+  --color-income: #2fbf71;
+  --color-warn: #f2c420;
+  /* The yellow "Assign X to meet your target" callout. */
+  --color-warn-dark: #2e2806;
+  --color-danger: #d0283f;
+  --color-page: #0a0915;
+  /* The darker bands: group headers, date strips. */
+  --color-header: #08070f;
+  /* List rows on the page, sheets. */
+  --color-surface: #151427;
+  /* Cards, inset grouped lists and buttons on a surface. */
+  --color-raised: #1f1d34;
+  --color-line: #2a2942;
+  --color-zero: #373649;
+  --color-muted: #9a9ab2;
+  /* Floating glass: the tab bar, "+ Transaction", the round top-bar buttons. */
+  --color-glass: rgb(44 43 62 / 0.78);
+
+  /* YNAB's yellow and red, for screens that use Tailwind's palette directly. */
+  --color-yellow-400: #f2c420;
+  --color-red-500: #d0283f;
+
+  --text-large-title: 34px;
+  --text-large-title--line-height: 1.15;
 }
 
 @layer base {
@@ -28,6 +51,16 @@
   }
 
   body {
-    @apply bg-page text-white antialiased;
+    @apply bg-page text-[16px] text-white antialiased;
   }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@utility animate-caret {
+  animation: caret-blink 1s step-end infinite;
 }

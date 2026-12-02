@@ -5,9 +5,9 @@ import { cx } from './cx';
 export type PillTone = 'green' | 'yellow' | 'red' | 'grey';
 
 const TONES: Record<PillTone, string> = {
-  green: 'bg-lime text-page',
-  yellow: 'bg-yellow-400 text-page',
-  red: 'bg-red-500 text-white',
+  green: 'bg-lime text-lime-ink',
+  yellow: 'bg-warn text-[#2b2200]',
+  red: 'bg-danger text-white',
   grey: 'bg-zero text-muted',
 };
 
@@ -16,7 +16,7 @@ export function Pill({ tone, children, className }: { tone: PillTone; children: 
   return (
     <span
       data-tone={tone}
-      className={cx('inline-flex rounded-full px-3 py-0.5 text-base font-semibold tabular-nums whitespace-nowrap', TONES[tone], className)}
+      className={cx('inline-flex rounded-full px-2.5 py-0.5 text-[16px] leading-snug font-semibold tabular-nums whitespace-nowrap', TONES[tone], className)}
     >
       {children}
     </span>

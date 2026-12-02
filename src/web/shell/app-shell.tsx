@@ -1,17 +1,29 @@
 import { Outlet } from '@tanstack/react-router';
+import { useState } from 'react';
 import { BottomNav } from './bottom-nav';
+import { ChromeContext } from './chrome';
 import { NewTransactionButton } from './new-transaction-button';
 
-/** The signed-in phone layout (spec §11): the screen (with its own top bar), "+ Transaction" and the tab bar. */
+/**
+ * The signed-in phone layout (spec §11): the screen (with its own top bar), and floating over it "+ Transaction" and
+ * the tab bar, unless the screen hides them (useHideChrome).
+ */
 export function AppShell() {
+  const [chromeHidden, setChromeHidden] = useState(false);
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px]">
-      <main className="pb-[calc(10rem+env(safe-area-inset-bottom))]">
-        <Outlet />
-      </main>
-      <NewTransactionButton />
-      <BottomNav />
-    </div>
+    <ChromeContext value={setChromeHidden}>
+      <div className="mx-auto min-h-dvh max-w-[480px]">
+        <main className="pb-[calc(10rem+env(safe-area-inset-bottom))]">
+          <Outlet />
+        </main>
+        {!chromeHidden && (
+          <>
+            <NewTransactionButton />
+            <BottomNav />
+          </>
+        )}
+      </div>
+    </ChromeContext>
   );
 }
 

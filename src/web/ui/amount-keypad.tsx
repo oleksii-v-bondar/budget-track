@@ -40,47 +40,65 @@ const KEYS: { key: string; name: string }[] = [
 
 const KEYBOARD: Record<string, string> = { '.': ',', '-': OPERATORS.subtract, '*': OPERATORS.multiply, '/': OPERATORS.divide };
 
-/**
- * A calculator keypad for amounts (spec §11): digits, a decimal comma and + − × ÷. It shows the expression and its
- * result, and also works with a hardware keyboard.
- */
-export function AmountKeypad({ value, currency = 'PLN', onDone, doneLabel = 'Done', mutating, busy }: AmountKeypadProps) {
-  const [expression, setExpression] = useState(() => amountToExpression(value));
-  // The starting amount is replaced by the first digit typed, as in a calculator.
-  const [fresh, setFresh] = useState(true);
-  const result = evaluateAmount(expression);
-  const online = useOnline();
-  // Enter follows the same rules as the Done button.
-  const canSubmit = result.ok && !busy && !(mutating && !online);
+/** A hardware key as the keypad's key ('Enter', 'Backspace', a digit, ',' or + − × ÷), or null for any other key. */
+export function keypadKey(key: string): string | null {
+  const mapped = KEYBOARD[key] ?? key;
+  return mapped === 'Enter' || mapped === 'Backspace' || /^[0-9,+−×÷]$/.test(mapped) ? mapped : null;
+}
 
+/**
+ * The keypad's expression, starting from `value` (minor units): the first digit typed replaces the starting amount, as
+ * in a calculator, and an operator extends it. `press` takes 'Backspace', digits, ',' and + − × ÷.
+ */
+export function useAmountExpression(value: number) {
+  const [expression, setExpression] = useState(() => amountToExpression(value));
+  const [fresh, setFresh] = useState(true);
   const press = (key: string) => {
     setFresh(false);
     if (key === 'Backspace') setExpression((e) => (fresh ? '' : e.slice(0, -1)));
     else if (/^[0-9,]$/.test(key) && fresh) setExpression(key);
     else setExpression((e) => e + key);
   };
+  /** Replaces the expression with an amount, which the next digit replaces again. */
+  const reset = (minor: number) => {
+    setExpression(amountToExpression(minor));
+    setFresh(true);
+  };
+  return { expression, fresh, result: evaluateAmount(expression), press, reset };
+}
+
+/**
+ * A calculator keypad for amounts (spec §11): digits, a decimal comma and + − × ÷. It shows the expression and its
+ * result, and also works with a hardware keyboard.
+ */
+export function AmountKeypad({ value, currency = 'PLN', onDone, doneLabel = 'Done', mutating, busy }: AmountKeypadProps) {
+  const { expression, result, press } = useAmountExpression(value);
+  const online = useOnline();
+  // Enter follows the same rules as the Done button.
+  const canSubmit = result.ok && !busy && !(mutating && !online);
+
   const done = () => {
     if (canSubmit) onDone(result.value);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    const key = KEYBOARD[event.key] ?? event.key;
+    const key = keypadKey(event.key);
+    if (key === null) return;
     if (key === 'Enter') done();
-    else if (key === 'Backspace' || /^[0-9,+−×÷]$/.test(key)) press(key);
-    else return;
+    else press(key);
     event.preventDefault();
   };
 
   return (
     <div className="flex flex-col gap-3" onKeyDown={onKeyDown}>
-      <div className="rounded-xl bg-raised px-4 py-3 text-right" aria-live="polite">
-        <div className="min-h-8 text-2xl font-semibold tabular-nums break-all" data-testid="keypad-expression">
+      <div className="rounded-2xl bg-raised px-4 py-3 text-right" aria-live="polite">
+        <div className="min-h-9 text-[28px] font-semibold tabular-nums break-all" data-testid="keypad-expression">
           {formatExpression(expression) || '0'}
         </div>
         <div className={cx('text-sm tabular-nums', result.ok ? 'text-muted' : 'text-red-400')} data-testid="keypad-result">
           {result.ok ? `= ${formatMoney(result.value, currency)}` : result.error}
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1">
         {KEYS.map(({ key, name }) => (
           <button
             key={key}
@@ -88,8 +106,8 @@ export function AmountKeypad({ value, currency = 'PLN', onDone, doneLabel = 'Don
             aria-label={name}
             onClick={() => press(key)}
             className={cx(
-              'flex min-h-12 items-center justify-center rounded-xl text-xl font-semibold active:bg-white/15',
-              /[+−×÷]/.test(key) ? 'bg-zero text-brand' : 'bg-raised text-white',
+              'flex min-h-13 items-center justify-center rounded-2xl text-[28px] active:bg-white/10',
+              /[+−×÷]/.test(key) ? 'text-link' : 'text-white',
             )}
           >
             {key === 'Backspace' ? <BackspaceIcon /> : key}
