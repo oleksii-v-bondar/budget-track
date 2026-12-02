@@ -28,19 +28,19 @@ test('sign in, add an account and a category, assign, spend, and undo', async ({
   await page.getByLabel('Username').fill(E2E_USERNAME);
   await page.getByLabel('Password').fill(E2E_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Plan' })).toBeVisible();
 
   // 2. A checking account with a starting balance; its register opens.
   await tab('Accounts').click();
   await page.getByRole('button', { name: 'Add account', exact: true }).click();
-  const wizard = page.getByRole('dialog', { name: 'Add account' });
+  const wizard = page.getByRole('dialog', { name: 'Add Account' });
   await wizard.getByRole('button', { name: 'Checking', exact: true }).click();
   await wizard.getByLabel('Account name').fill('Checking');
   await wizard.getByRole('button', { name: 'Continue' }).click();
   await wizard.getByRole('button', { name: 'Continue' }).click();
   await wizard.getByLabel('Balance').fill('1000');
   await wizard.getByRole('button', { name: 'Add account', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Balances' }).getByRole('heading', { name: 'Checking' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Checking' })).toBeVisible();
 
   // 3. A group and a category, in the Plan's Edit Plan view.
   await tab('Plan').click();
@@ -93,7 +93,7 @@ test('sign in, add an account and a category, assign, spend, and undo', async ({
   await tab('Accounts').click();
   await page.getByRole('link', { name: /^Checking/ }).click();
   const balances = page.getByRole('region', { name: 'Balances' });
-  await expect(balances.getByText('Working').locator('xpath=..')).toContainText(/974,50\szł/);
+  await expect(balances.getByRole('button', { name: /Working Balance/ })).toContainText(/974,50\szł/);
   const lidl = page.getByRole('listitem').filter({ hasText: 'Lidl' });
   await expect(lidl).toContainText('Groceries');
   await expect(lidl).toContainText(/-25,50\szł/);
