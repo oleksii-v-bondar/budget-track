@@ -60,16 +60,17 @@ test('sign in, add an account and a category, assign, spend, and undo', async ({
   await expect(page.getByText('Create category "Groceries"')).toBeVisible();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 
-  // 4. Assign with a keypad expression.
+  // 4. Assign inline: tapping the amounts docks a keypad in place of the tab bar; it takes an expression.
   const groceries = page.getByRole('button', { name: /^Groceries/ });
-  await groceries.click();
-  const sheet = page.getByRole('dialog', { name: 'Groceries' });
+  await page.getByRole('button', { name: 'Assign Groceries' }).click();
+  const keypad = page.getByRole('group', { name: 'Assign to Groceries' });
   for (const key of ['2', '0', '0', 'Plus', '1', '0', '0']) {
-    await sheet.getByRole('button', { name: key, exact: true }).click();
+    await keypad.getByRole('button', { name: key, exact: true }).click();
   }
-  await expect(sheet.getByTestId('keypad-result')).toHaveText(/= 300,00\szł/);
-  await sheet.getByRole('button', { name: 'Assign' }).click();
+  await expect(page.getByTestId('assign-editor')).toHaveText(/200 \+ 100/);
+  await keypad.getByRole('button', { name: 'done' }).click();
   await expect(page.getByText('Assign money to "Groceries"')).toBeVisible();
+  await expect(keypad).toBeHidden();
   await expect(banner).toHaveText(/700,00\szł/);
   await expect(groceries).toContainText(/300,00\szł/);
 
@@ -106,9 +107,9 @@ test('sign in, add an account and a category, assign, spend, and undo', async ({
   await tab('Plan').click();
   await expect(groceries).toContainText(/274,50\szł/);
   await groceries.click();
-  const activity = sheet.getByRole('term').filter({ hasText: 'Activity' }).locator('xpath=following-sibling::dd');
-  await expect(activity).toHaveText(/-25,50\szł/);
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Groceries' });
+  await expect(sheet.getByRole('button', { name: /^Activity in/ })).toContainText(/-25,50\szł/);
+  await sheet.getByRole('button', { name: 'Done' }).click();
 
   // 9. Undo the transaction from the "…" menu: Available is back to what was assigned.
   await page.getByRole('button', { name: 'More' }).click();

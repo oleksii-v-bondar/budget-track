@@ -225,7 +225,8 @@ describe('inline assign mode', () => {
     let panel = screen.getByRole('group', { name: 'Assign to Electricity' });
     await user.click(within(panel).getByRole('button', { name: /^Assign 150,00\szł more to reach your target$/ }));
     expect(screen.getByTestId('assign-editor')).toHaveTextContent('250,00 zł');
-    await user.click(screen.getByRole('button', { name: 'Assign Rent' }));
+    // A tap anywhere on another category moves the keypad there.
+    await user.click(screen.getByTestId('category-c-rent'));
     panel = screen.getByRole('group', { name: 'Assign to Rent' });
     await user.click(within(panel).getByRole('button', { name: '9' }));
     await user.click(within(panel).getByRole('button', { name: 'Cancel' }));

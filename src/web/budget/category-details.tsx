@@ -142,7 +142,7 @@ function TargetCard({ view, category, go }: { view: BudgetMonthDto; category: Bu
       )}
       {toGo > 0 && (
         <div className="mb-4 flex flex-col gap-3 rounded-[1.25rem] bg-warn-dark p-4 text-center">
-          <p className="text-[17px]">
+          <p className="text-[16px]">
             Assign <span className="rounded-md bg-warn/40 px-1.5 font-semibold tabular-nums">{formatMoney(toGo)}</span> to meet
             your target
           </p>

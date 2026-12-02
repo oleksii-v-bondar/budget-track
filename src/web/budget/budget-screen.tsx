@@ -156,7 +156,7 @@ function CollapseExpand({ groupIds, collapsed }: { groupIds: string[]; collapsed
         Collapse/Expand
       </MenuItem>
       {shown && (
-        <div className="ml-9">
+        <div className="ml-3">
           <MenuItem onSelect={() => collapsed.collapseAll(groupIds)}>Collapse All</MenuItem>
           <MenuItem onSelect={() => collapsed.expandAll()}>Expand All</MenuItem>
         </div>
@@ -266,7 +266,8 @@ export function BudgetScreen({ month, filter, onMonthChange, onFilterChange }: B
             month={view.month}
             hideBars={bars.hidden}
             assign={assign.category ? { categoryId: assign.category.id, editor: assign.editor } : null}
-            onOpen={openFor('details')}
+            // In assign mode a tap on another category moves the keypad there (Details opens it from the panel).
+            onOpen={(id) => (assign.category && id !== view.uncategorized?.id ? assign.start(id) : openFor('details')(id))}
             onAssign={assign.start}
           />
           {assign.category && (

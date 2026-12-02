@@ -168,7 +168,8 @@ export function AssignPanel({ view, mode, category, onAutoAssign, onMoveMoney, o
   useEffect(() => {
     const row = document.querySelector('[data-active]');
     const top = panel.current?.getBoundingClientRect().top;
-    if (!row || top === undefined) return;
+    // Nothing to do before layout (or without one, as in tests).
+    if (!row || top === undefined || top <= 0) return;
     const { bottom } = row.getBoundingClientRect();
     if (bottom > top - 8) window.scrollBy({ top: bottom - top + 24, behavior: 'smooth' });
   }, [category.id]);
