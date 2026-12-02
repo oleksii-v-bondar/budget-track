@@ -307,23 +307,25 @@ export function ReviewScreen({ accountId }: { accountId?: string }) {
               Skip for Now
             </button>
             {top && needsCategory(top, onBudget(top)) ? (
-              <Button
-                mutating
-                disabled={leaving !== null}
+              <button
+                type="button"
+                disabled={leaving !== null || !online}
+                title={online ? undefined : "You're offline"}
                 onClick={() => decide(top, 'approve')}
-                className="min-h-14 bg-yellow-400 text-[17px] text-page hover:bg-yellow-300"
+                className="min-h-14 rounded-full bg-yellow-400 text-[17px] font-semibold text-page hover:bg-yellow-300 disabled:opacity-50"
               >
                 Categorize
-              </Button>
+              </button>
             ) : (
-              <Button
-                mutating
-                disabled={!top || leaving !== null}
+              <button
+                type="button"
+                disabled={!top || leaving !== null || !online}
+                title={online ? undefined : "You're offline"}
                 onClick={() => top && decide(top, 'approve')}
-                className="min-h-14 text-[17px]"
+                className="min-h-14 rounded-full bg-brand text-[17px] font-semibold text-white hover:bg-brand-dark disabled:bg-zero disabled:text-muted"
               >
                 Approve
-              </Button>
+              </button>
             )}
           </div>
         </>
