@@ -27,6 +27,8 @@ export interface PayeeFieldProps {
   /** Which transfer payees to offer (e.g. split lines: same-currency accounts only). */
   transferFilter?: (account: AccountDto) => boolean;
   error?: string;
+  /** `row`: a row of the transaction sheet (a small label above a borderless value). */
+  variant?: 'field' | 'row';
 }
 
 const MAX_MATCHES = 8;
@@ -47,7 +49,9 @@ export function PayeeField({
   allowNew = true,
   transferFilter = () => true,
   error,
+  variant = 'field',
 }: PayeeFieldProps) {
+  const row = variant === 'row';
   const id = useId();
   const listId = `${id}-list`;
   const [text, setText] = useState(value.kind === 'none' ? '' : value.name);
@@ -114,8 +118,8 @@ export function PayeeField({
   };
 
   return (
-    <div className="relative flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-gray-200">
+    <div className={cx('relative flex flex-col', row ? 'gap-0' : 'gap-1')}>
+      <label htmlFor={id} className={row ? 'text-[13px] leading-5 text-muted' : 'text-sm font-medium text-gray-200'}>
         {label}
       </label>
       <input
@@ -130,17 +134,21 @@ export function PayeeField({
         aria-describedby={error ? `${id}-error` : undefined}
         autoComplete="off"
         value={text}
-        placeholder="Who did you pay, or who paid you?"
+        placeholder={row ? 'Choose a payee' : 'Who did you pay, or who paid you?'}
         onChange={(event) => type(event.target.value)}
         onClick={() => setOpen(true)}
         onFocus={() => ready.current && setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className={cx(
-          'min-h-11 rounded-xl border bg-surface px-3 text-base text-white outline-none',
-          'focus:border-brand focus:ring-2 focus:ring-brand/30',
-          error ? 'border-red-500' : 'border-line',
-        )}
+        className={
+          row
+            ? 'min-h-6 w-full truncate bg-transparent text-[17px] leading-6 text-white outline-none placeholder:text-muted'
+            : cx(
+                'min-h-11 rounded-xl border bg-surface px-3 text-base text-white outline-none',
+                'focus:border-brand focus:ring-2 focus:ring-brand/30',
+                error ? 'border-red-500' : 'border-line',
+              )
+        }
       />
       {error && (
         <p id={`${id}-error`} className="text-sm text-red-400">
@@ -152,7 +160,10 @@ export function PayeeField({
           id={listId}
           role="listbox"
           aria-label={`${name} suggestions`}
-          className="absolute top-full z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-xl bg-surface py-1 shadow-lg ring-1 ring-line"
+          className={cx(
+            'absolute top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-xl bg-surface py-1 shadow-lg ring-1 ring-line',
+            row ? '-left-2 w-[calc(100%+1rem)]' : 'w-full',
+          )}
         >
           {sections.map((section) => {
             const first = options.indexOf(section.options[0]!);

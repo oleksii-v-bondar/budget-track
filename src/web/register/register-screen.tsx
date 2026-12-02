@@ -12,27 +12,32 @@ import { accountsQuery } from '../accounts/accounts-api';
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
 import { formatDayHeading, formatMoney } from '../lib/format';
-import { BackLink, PILL_BUTTON, ROUND_BUTTON, ScreenHeader } from '../shell/screen-header';
+import { BackLink, ScreenHeader } from '../shell/screen-header';
 import { categoriesQuery, payeesQuery } from '../transactions/lookups';
-import { TransactionForm } from '../transactions/transaction-form';
+import { LinkIcon } from '../transactions/icons';
+import { TransactionSheet } from '../transactions/transaction-sheet';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
 import { FormError } from '../ui/field';
-import { CloseIcon, SearchIcon } from '../ui/icons';
+import { ChevronDownIcon, CloseIcon, SearchIcon } from '../ui/icons';
 import { LoadError, Loading } from '../ui/load-state';
 import { Sheet } from '../ui/sheet';
 import { BulkActions, bulkErrorMessage } from './bulk-actions';
 import { FilterForm } from './filter-form';
 import { MarkTransfer } from './mark-transfer';
 import { filterChips, type RegisterFilters, registerParams } from './filters';
-import { registerQuery } from './register-api';
+import { bankStatusQuery, registerQuery } from './register-api';
 import { groupByDate, payeeLabel, shownAmount } from './register-days';
 import { TransactionRow } from './transaction-row';
+
+/** The register's actions: small pills in one centred row. */
+const HEADER_ACTION =
+  'inline-flex min-h-9 shrink-0 items-center rounded-full bg-raised px-4 text-sm font-semibold text-white ring-1 ring-white/5 hover:bg-white/10';
 
 function Balance({ label, minor, currency }: { label: string; minor: number; currency: string }) {
   return (
     <div>
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd className={cx('font-semibold tabular-nums whitespace-nowrap', minor < 0 && 'text-red-400')}>
         {formatMoney(minor, currency)}
       </dd>
@@ -40,31 +45,67 @@ function Balance({ label, minor, currency }: { label: string; minor: number; cur
   );
 }
 
-/** The register header's actions: compact, in one row that scrolls sideways on a narrow phone. */
-const HEADER_ACTION =
-  'inline-flex min-h-10 shrink-0 items-center rounded-full bg-raised px-4 text-sm font-semibold text-white ring-1 ring-white/5 hover:bg-white/10';
+/** The top bar's title of an account's register: its name, and "Linked" when a bank connection syncs it. */
+function RegisterTitle({ account }: { account: AccountDto }) {
+  const bank = useQuery({ ...bankStatusQuery, retry: false });
+  const linked = bank.data?.connections.some((c) => c.accounts.some((a) => a.accountId === account.id)) ?? false;
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <BackLink to="/accounts" label="Accounts" />
+      <div className="min-w-0">
+        <h1 className="truncate text-[17px] leading-tight font-bold">{account.name}</h1>
+        <p className="flex items-center gap-1 truncate text-[13px] text-muted">
+          {linked ? (
+            <>
+              <LinkIcon className="size-3.5" />
+              Linked
+            </>
+          ) : (
+            ACCOUNT_TYPE_LABELS[account.type]
+          )}
+          {account.closed && ' · Closed'}
+        </p>
+      </div>
+    </div>
+  );
+}
 
-/** Spec §11 Register header: the account's cleared, uncleared and working balance, in its currency. */
+/**
+ * Spec §11 Register header: the account's working balance, big and centred; tapping it shows the cleared and
+ * uncleared balances. Then Reconcile, Revalue (foreign accounts) and Edit account.
+ */
 function RegisterHeader({ account, balance }: { account: AccountDto; balance: AccountBalances }) {
   const [open, setOpen] = useState<'edit' | 'reconcile' | 'revalue' | null>(null);
+  const [details, setDetails] = useState(false);
   const close = () => setOpen(null);
   const navigate = useNavigate();
   return (
-    <section aria-label="Balances" className="px-4 pb-2">
-      <h2 className="mt-4 truncate text-[34px] leading-tight font-bold tracking-tight">{account.name}</h2>
-      <p className="text-muted">
-        {ACCOUNT_TYPE_LABELS[account.type]}
-        {account.closed && ' · Closed'}
-      </p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-surface p-4">
-        <Balance label="Cleared" minor={balance.cleared} currency={account.currency} />
-        <Balance label="Uncleared" minor={balance.uncleared} currency={account.currency} />
-        <Balance label="Working" minor={balance.working} currency={account.currency} />
-      </dl>
+    <section aria-label="Balances" className="flex flex-col items-center px-4 pb-3 text-center">
+      <button
+        type="button"
+        aria-expanded={details}
+        onClick={() => setDetails(!details)}
+        className="flex flex-col items-center rounded-2xl px-4 py-1 hover:bg-white/5"
+      >
+        <span
+          data-testid="working-balance"
+          className={cx('text-xl font-bold tabular-nums whitespace-nowrap', balance.working < 0 && 'text-red-400')}
+        >
+          {formatMoney(balance.working, account.currency)}
+        </span>
+        <span className="text-[17px]">Working Balance</span>
+      </button>
       {isForeign(account) && account.balanceAtLatestRate !== null && (
-        <p className="mt-1 text-right text-sm text-muted">≈ {formatMoney(account.balanceAtLatestRate)}</p>
+        <p className="text-sm text-muted">≈ {formatMoney(account.balanceAtLatestRate)}</p>
       )}
-      <div className="mt-3 flex gap-2 overflow-x-auto">
+      {details && (
+        <dl className="mt-2 grid w-full grid-cols-3 gap-2 rounded-2xl bg-surface p-3">
+          <Balance label="Cleared" minor={balance.cleared} currency={account.currency} />
+          <Balance label="Uncleared" minor={balance.uncleared} currency={account.currency} />
+          <Balance label="Working" minor={balance.working} currency={account.currency} />
+        </dl>
+      )}
+      <div className="mt-3 flex max-w-full gap-2 overflow-x-auto">
         {!account.closed && (
           <button type="button" className={HEADER_ACTION} onClick={() => setOpen('reconcile')}>
             Reconcile
@@ -199,18 +240,18 @@ function SearchBar({
   );
 }
 
-/** "① N New transactions [Review]": shows only the unapproved ones (bank imports) to approve them. */
-function ReviewBanner({ count, onReview }: { count: number; onReview: () => void }) {
+/** "(N) New transactions [Review]": shows only the unapproved ones (bank imports) to approve them. */
+function ReviewCard({ count, onReview }: { count: number; onReview: () => void }) {
   return (
-    <div className="mx-4 mb-3 flex items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-4">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-light text-sm font-bold text-indigo-200 tabular-nums">
+    <div className="mx-4 mb-3 flex items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-3">
+      <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-brand-light px-2 text-[15px] font-bold text-indigo-200 tabular-nums">
         {count}
       </span>
       <span className="flex-1 text-[17px]">New transaction{count === 1 ? '' : 's'}</span>
       <button
         type="button"
         onClick={onReview}
-        className="min-h-11 rounded-full bg-brand-light px-6 text-[17px] font-semibold text-brand hover:bg-brand-light/70"
+        className="flex min-h-10 items-center rounded-full bg-brand-light px-7 text-[17px] font-semibold text-brand hover:bg-brand-light/70"
       >
         Review
       </button>
@@ -218,7 +259,7 @@ function ReviewBanner({ count, onReview }: { count: number; onReview: () => void
   );
 }
 
-/** While reviewing: approve every listed transaction, or stop reviewing. */
+/** The list of the unapproved transactions (Review's list view): approve every listed one, or stop reviewing. */
 function ReviewBar({
   count,
   busy,
@@ -315,12 +356,22 @@ interface RegisterListProps {
   onTransfer: (transaction: TransactionDto) => void;
 }
 
-function RegisterList({ transactions, accounts, showAccount, onOpen, selection, onApprove, onTransfer }: RegisterListProps) {
-  return groupByDate(transactions).map((day) => (
-    <section key={day.date} aria-label={formatDayHeading(day.date)}>
-      <h3 className="px-4 pt-5 pb-2 text-lg font-semibold">{formatDayHeading(day.date)}</h3>
-      <ul className="divide-y divide-line bg-surface">
-        {day.items.map((transaction) => {
+/** One date band ("December 1, 2026") and its rows; lighter in the Pending section. */
+function DaySection({ date, items, pending, ...props }: RegisterListProps & { date: string; items: TransactionDto[]; pending: boolean }) {
+  const { accounts, showAccount, onOpen, selection, onApprove, onTransfer } = props;
+  const heading = formatDayHeading(date);
+  return (
+    <section aria-label={pending ? `Pending, ${heading}` : heading}>
+      <h3
+        className={cx(
+          'px-4 text-[17px] font-semibold',
+          pending ? 'border-y border-line bg-raised py-2.5 text-muted' : 'pt-5 pb-2.5',
+        )}
+      >
+        {heading}
+      </h3>
+      <ul className={cx('divide-y divide-line', pending ? 'bg-raised/60' : 'bg-surface')}>
+        {items.map((transaction) => {
           const owner = accounts.get(transaction.accountId);
           const row = (
             <TransactionRow
@@ -380,13 +431,78 @@ function RegisterList({ transactions, accounts, showAccount, onOpen, selection, 
         })}
       </ul>
     </section>
-  ));
+  );
+}
+
+/** "⌄ Pending": bank imports the bank hasn't booked yet, in date bands of their own; then the booked ones. */
+function RegisterList(props: RegisterListProps) {
+  const [pendingOpen, setPendingOpen] = useState(true);
+  const pending = props.transactions.filter((t) => t.bankPending);
+  const booked = pending.length === 0 ? props.transactions : props.transactions.filter((t) => !t.bankPending);
+  return (
+    <>
+      {pending.length > 0 && (
+        <section aria-label="Pending">
+          <button
+            type="button"
+            aria-expanded={pendingOpen}
+            onClick={() => setPendingOpen(!pendingOpen)}
+            className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[17px] font-semibold"
+          >
+            <ChevronDownIcon className={cx('size-5 transition-transform', !pendingOpen && '-rotate-90')} />
+            Pending
+          </button>
+          {pendingOpen &&
+            groupByDate(pending).map((day) => <DaySection key={day.date} {...props} {...day} pending />)}
+        </section>
+      )}
+      {groupByDate(booked).map((day) => (
+        <DaySection key={day.date} {...props} {...day} pending={false} />
+      ))}
+    </>
+  );
+}
+
+/** The top bar's search and Select buttons, in one glassy pill as in YNAB. */
+function SearchSelect({
+  searching,
+  selecting,
+  onSearch,
+  onSelect,
+}: {
+  searching: boolean;
+  selecting: boolean;
+  onSearch: () => void;
+  onSelect: () => void;
+}) {
+  return (
+    <div className="flex h-11 shrink-0 items-center rounded-full bg-raised ring-1 ring-white/5">
+      <button
+        type="button"
+        aria-label="Search"
+        aria-expanded={searching}
+        className={cx('flex size-11 items-center justify-center rounded-full hover:bg-white/10', searching && 'text-brand')}
+        onClick={onSearch}
+      >
+        <SearchIcon className="size-[22px]" />
+      </button>
+      <button
+        type="button"
+        aria-pressed={selecting}
+        className={cx('h-11 rounded-full pr-5 pl-1.5 font-semibold hover:bg-white/10', selecting && 'text-brand')}
+        onClick={onSelect}
+      >
+        Select
+      </button>
+    </div>
+  );
 }
 
 /**
  * Spending (every account) and an account's register (spec §11, `accountId`): the top bar with search and Select,
- * the balances header of an account, the review banner, then the transactions grouped by date, newest first, loading
- * more pages as the list scrolls (cursor pagination).
+ * the working balance of an account, "N New transactions [Review]" (or, with `unapproved`, Review's list view), the
+ * upcoming scheduled transactions, "⌄ Pending", then the transactions in date bands, newest first, loading more
+ * pages as the list scrolls (cursor pagination).
  */
 export function RegisterScreen({
   accountId,
@@ -428,7 +544,7 @@ export function RegisterScreen({
   const header = (account: AccountDto | null, actions?: ReactNode) => (
     <ScreenHeader
       title={account ? undefined : 'Spending'}
-      left={account && <BackLink to="/accounts" label="Accounts" />}
+      left={account && <RegisterTitle account={account} />}
       actions={actions}
     />
   );
@@ -479,25 +595,12 @@ export function RegisterScreen({
     );
   }
   const actions = (
-    <>
-      <button
-        type="button"
-        aria-label="Search"
-        aria-expanded={searching}
-        className={ROUND_BUTTON}
-        onClick={() => setSearching(!searching)}
-      >
-        <SearchIcon />
-      </button>
-      <button
-        type="button"
-        aria-pressed={selected !== null}
-        className={cx(PILL_BUTTON, selected && 'text-brand')}
-        onClick={() => setSelected(selected ? null : new Set())}
-      >
-        Select
-      </button>
-    </>
+    <SearchSelect
+      searching={searching}
+      selecting={selected !== null}
+      onSearch={() => setSearching(!searching)}
+      onSelect={() => setSelected(selected ? null : new Set())}
+    />
   );
   return (
     <div>
@@ -515,8 +618,8 @@ export function RegisterScreen({
           onDone={() => onFiltersChange({ ...filters, unapproved: undefined })}
         />
       ) : (
-        unapproved > 0 && (
-          <ReviewBanner count={unapproved} onReview={() => onFiltersChange({ ...filters, unapproved: true })} />
+        unapproved > 0 && !selected && (
+          <ReviewCard count={unapproved} onReview={() => onFiltersChange({ ...filters, unapproved: true })} />
         )
       )}
       {approve.error && (
@@ -548,9 +651,7 @@ export function RegisterScreen({
           onDone={() => setSelected(null)}
         />
       )}
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title="Edit transaction">
-        {editing && <TransactionForm transaction={editing} onDone={() => setEditing(null)} />}
-      </Sheet>
+      <TransactionSheet transaction={editing} onClose={() => setEditing(null)} />
       <Sheet open={marking !== null} onClose={() => setMarking(null)} title="Transfer">
         {marking && (
           <MarkTransfer transaction={marking} accounts={accounts.data.accounts} onDone={() => setMarking(null)} />

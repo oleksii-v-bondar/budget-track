@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import type { z } from 'zod';
 import type { registerQuerySchema } from '../../shared/api/transactions';
 import { api, unwrap } from '../lib/api';
@@ -18,3 +18,9 @@ export const registerQuery = (params: RegisterParams) =>
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
   });
+
+/** GET /api/bank/status (shared with Settings): which accounts a bank connection syncs into. */
+export const bankStatusQuery = queryOptions({
+  queryKey: ['bank', 'status'],
+  queryFn: () => unwrap(api.api.bank.status.$get()),
+});
