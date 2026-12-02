@@ -38,7 +38,7 @@ async function openActivity(id: string, register: (request: FakeRequest) => { bo
   renderApp('/budget?month=2026-11');
   await userEvent.click(await screen.findByTestId(`category-${id}`));
   const sheet = screen.getByRole('dialog');
-  await userEvent.click(within(sheet).getByRole('tab', { name: 'Activity' }));
+  await userEvent.click(within(sheet).getByRole('button', { name: /^Activity in Nov/ }));
   const query = () => {
     const request = server.requests.filter((r) => r.path.startsWith('/api/transactions')).at(-1)!;
     return Object.fromEntries(new URL(request.path, 'http://x').searchParams);
@@ -51,7 +51,7 @@ const rows = (sheet: HTMLElement) =>
     .getAllByRole('listitem')
     .map((item) => item.textContent);
 
-describe('the Activity tab', () => {
+describe('the Activity page', () => {
   it("lists the month's transactions in the category, counting only a split's lines in it", async () => {
     const { sheet, query } = await openActivity('c-groceries', () => ({ body: page([lidl, split]) }));
     expect(await within(sheet).findByRole('list', { name: 'Transactions' })).toBeInTheDocument();
@@ -85,11 +85,15 @@ describe('the Activity tab', () => {
     expect(await within(sheet).findByText('No transactions in November 2026.')).toBeInTheDocument();
   });
 
-  it("is all that Uncategorized's sheet has", async () => {
+  it("is all that Uncategorized's sheet has, besides its Available", async () => {
     const { sheet, query } = await openActivity('c-uncategorized', () => ({ body: page([]) }));
-    expect(within(sheet).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Activity']);
-    expect(within(sheet).queryByRole('button', { name: /Hide category/ })).toBeNull();
     await within(sheet).findByText('No transactions in November 2026.');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Back' }));
+    expect(within(sheet).getAllByRole('button', { name: /Activity|Available/ }).map((button) => button.textContent)).toEqual([
+      'Activity in Nov-25,00\u00a0zł',
+    ]);
+    expect(within(sheet).getByRole('region', { name: 'Balance' })).toHaveTextContent('Available-25,00 zł');
+    expect(within(sheet).queryByRole('region', { name: 'Target' })).toBeNull();
     expect(query()).toMatchObject({ categoryId: 'c-uncategorized' });
   });
 });

@@ -1,6 +1,7 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, useContext, useRef, useState } from 'react';
 import { useOnline } from '../lib/online';
 import { ChevronRightIcon } from './icons';
+import { Popover } from './popover';
 
 /** The round glass buttons of the top bars ("…", search, back). */
 export const ROUND_BUTTON =
@@ -28,19 +29,18 @@ export interface MenuItemProps {
   /** Draws "›" and keeps the menu open: the item shows more choices. */
   chevron?: boolean;
   'aria-label'?: string;
-  'aria-checked'?: boolean;
-  role?: 'menuitem' | 'menuitemcheckbox';
+  'aria-expanded'?: boolean;
 }
 
 /** One choice in a PopoverMenu. */
-export function MenuItem({ icon, children, detail, onSelect, disabled, mutating, chevron, role = 'menuitem', ...aria }: MenuItemProps) {
+export function MenuItem({ icon, children, detail, onSelect, disabled, mutating, chevron, ...aria }: MenuItemProps) {
   const online = useOnline();
   const close = useContext(CloseMenu);
   const offline = mutating && !online;
   return (
     <button
       type="button"
-      role={role}
+      role="menuitem"
       className={ITEM}
       disabled={disabled || offline}
       title={offline ? "You're offline" : undefined}
@@ -79,50 +79,26 @@ export interface PopoverMenuProps {
  * outside closes it; focus starts on the first item and returns to the button.
  */
 export function PopoverMenu({ label, icon, children, buttonClassName }: PopoverMenuProps) {
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<DOMRect | null>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const close = () => setOpen(false);
-
-  useEffect(() => {
-    if (!open) return;
-    menu.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
-
+  const close = () => setRect(null);
   return (
-    <div className="relative">
+    <>
       <button
         ref={button}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        aria-expanded={rect !== null}
+        onClick={(event) => setRect(rect ? null : event.currentTarget.getBoundingClientRect())}
         className={buttonClassName ?? ROUND_BUTTON}
       >
         {icon}
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" data-testid="menu-backdrop" onClick={close} />
-          <div
-            ref={menu}
-            role="menu"
-            aria-label={label}
-            className="absolute top-full right-0 z-50 mt-2 flex w-72 flex-col rounded-[1.75rem] bg-[#2a2940]/85 p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur-2xl"
-          >
-            <CloseMenu value={close}>{children(close)}</CloseMenu>
-          </div>
-        </>
-      )}
-    </div>
+      <Popover rect={rect} onClose={close} anchor={button} role="menu" label={label} className="w-72 p-2">
+        <CloseMenu value={close}>{children(close)}</CloseMenu>
+      </Popover>
+    </>
   );
 }
 

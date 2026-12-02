@@ -87,7 +87,7 @@ export function RenameGroupForm({ group, onDone }: { group: BudgetGroupDto; onDo
   );
 }
 
-interface EditCategoryFormProps {
+export interface EditCategoryFormProps {
   view: BudgetMonthDto;
   category: BudgetCategoryDto;
   group: BudgetGroupDto;
@@ -95,7 +95,7 @@ interface EditCategoryFormProps {
 }
 
 /** Rename and move (between your own groups) in one save. */
-function RenameMoveForm({ view, category, group, onDone }: EditCategoryFormProps) {
+export function RenameMoveForm({ view, category, group, onDone }: EditCategoryFormProps) {
   const [name, setName] = useState(category.name);
   const [groupId, setGroupId] = useState(group.id);
   const [invalid, setInvalid] = useState<FormErrors | null>(null);
@@ -136,7 +136,7 @@ function RenameMoveForm({ view, category, group, onDone }: EditCategoryFormProps
 }
 
 /** Spec §10: deleting moves the category's transactions, schedules and assignments to another regular category. */
-function DeleteCategory({ view, category, onDone }: Omit<EditCategoryFormProps, 'group'>) {
+export function DeleteCategory({ view, category, onDone }: Omit<EditCategoryFormProps, 'group'>) {
   const [destination, setDestination] = useState('');
   const [missing, setMissing] = useState(false);
   const remove = useCommand((destinationCategoryId: string) =>
@@ -180,9 +180,9 @@ const CATEGORY_TABS: readonly { value: CategoryTab; label: string }[] = [
  * and its target. Credit card payment and loan categories follow their account: they can only be hidden and given a
  * target (the server refuses the rest, so the controls aren't shown).
  */
-export function EditCategoryForm(props: EditCategoryFormProps) {
+export function EditCategoryForm({ initialTab = 'details', ...props }: EditCategoryFormProps & { initialTab?: CategoryTab }) {
   const { view, category, onDone } = props;
-  const [tab, setTab] = useState<CategoryTab>('details');
+  const [tab, setTab] = useState<CategoryTab>(initialTab);
   const own = category.kind === 'normal';
   return (
     <Tabs label={category.name} value={tab} tabs={CATEGORY_TABS} onChange={setTab}>

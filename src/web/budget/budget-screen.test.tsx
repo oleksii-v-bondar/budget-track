@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { formatMonthShort, thisMonth } from '../lib/format';
 import { budgetMonth, monthOfPath, sampleBudget } from '../test/budget-fixtures';
-import { fakeApi, type FakeRequest, json } from '../test/fake-api';
+import { fakeApi, type FakeRequest, json, writes } from '../test/fake-api';
 import { renderApp, SIGNED_IN } from '../test/render';
 
 // toHaveTextContent collapses whitespace, so the no-break spaces of formatted amounts compare equal to spaces.
@@ -15,7 +15,7 @@ async function openBudget(routes: Parameters<typeof fakeApi>[0], path = '/budget
 }
 
 const row = (id: string) => screen.getByTestId(`category-${id}`);
-const pill = (id: string) => within(row(id)).getByText(/zł$/);
+const pill = (id: string) => row(id).querySelector('[data-tone]');
 
 describe('the Plan screen', () => {
   it('shows Ready to Assign and the categories by group, with Available pills and status lines', async () => {
@@ -35,20 +35,22 @@ describe('the Plan screen', () => {
     expect(pill('c-rent')).toHaveAttribute('data-tone', 'green');
     expect(row('c-rent')).toHaveTextContent('Funded');
     expect(pill('c-power')).toHaveAttribute('data-tone', 'yellow');
-    expect(row('c-power')).toHaveTextContent('150,00 zł more needed this month');
+    expect(row('c-power')).toHaveTextContent('150,00 zł more needed by the 30th');
     expect(pill('c-groceries')).toHaveTextContent('-80,00 zł');
     expect(pill('c-groceries')).toHaveAttribute('data-tone', 'red');
-    expect(row('c-groceries')).toHaveTextContent('Overspent');
+    expect(row('c-groceries')).toHaveTextContent('Overspent. 580,00 zł of 500,00 zł');
     expect(pill('c-eating')).toHaveAttribute('data-tone', 'yellow');
     expect(row('c-eating')).toHaveTextContent('Overspent on credit');
     expect(pill('c-fun')).toHaveAttribute('data-tone', 'grey');
     expect(row('c-visa')).toHaveTextContent('Need 1 200,00 zł to pay in full');
     expect(row('c-uncategorized')).toHaveTextContent('Give these transactions a category');
+    // Overspent on credit counts too.
+    expect(screen.getByText('Overspent categories').previousElementSibling).toHaveTextContent('2');
   });
 
   it('lists hidden categories, with their group, in a section that opens on request', async () => {
     const { user } = await openBudget({ 'GET /api/budget/:month': { body: sampleBudget() } });
-    const toggle = await screen.findByRole('button', { name: 'Hidden categories (2)' });
+    const toggle = await screen.findByRole('button', { name: '2 hidden categories' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('category-c-gifts')).toBeNull();
     await user.click(toggle);
@@ -102,14 +104,19 @@ describe('the Plan screen', () => {
     expect(await screen.findByRole('button', { name: 'Nov 2026' })).toBeInTheDocument();
   });
 
-  it('keeps the filter in the address, and clears it from its chip', async () => {
+  it('keeps the view in the address, and goes back to All from the Views sheet', async () => {
     const { user, history } = await openBudget(
       { 'GET /api/budget/:month': { body: sampleBudget() } },
       '/budget?month=2026-11&filter=overspent',
     );
     expect(await screen.findByTestId('category-c-groceries')).toBeInTheDocument();
     expect(screen.queryByTestId('category-c-rent')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Show all categories (now: Overspent)' }));
+    await user.click(screen.getByRole('button', { name: 'Views' }));
+    expect(within(screen.getByRole('dialog', { name: 'Views' })).getByRole('button', { name: 'Overspent' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(screen.getByRole('dialog', { name: 'Views' })).getByRole('button', { name: 'All' }));
     expect(await screen.findByTestId('category-c-rent')).toBeInTheDocument();
     expect(history.location.search).toBe('?month=2026-11');
   });
@@ -149,5 +156,93 @@ describe('the Plan screen', () => {
       await screen.findByText('No categories yet. Tap Edit Plan to add a group and its categories.'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('rta-banner')).toHaveTextContent('0,00 zł');
+  });
+
+  it('collapses and expands every group, and hides the progress bars, from the "…" menu', async () => {
+    const { user } = await openBudget({ 'GET /api/budget/:month': { body: sampleBudget() } });
+    expect(within(await screen.findByTestId('category-c-rent')).getByTestId('status-bar')).toBeInTheDocument();
+    const menuItem = async (name: string) => {
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      return screen.getByRole('menuitem', { name });
+    };
+    await user.click(await menuItem('Collapse/Expand'));
+    await user.click(screen.getByRole('menuitem', { name: 'Collapse All' }));
+    expect(screen.getByRole('button', { name: 'Bills' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Everyday' })).toHaveAttribute('aria-expanded', 'false');
+    await user.click(await menuItem('Collapse/Expand'));
+    await user.click(screen.getByRole('menuitem', { name: 'Expand All' }));
+    expect(screen.getByRole('button', { name: 'Bills' })).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(await menuItem('Hide Progress Bars'));
+    expect(within(row('c-rent')).queryByTestId('status-bar')).toBeNull();
+    expect(row('c-rent')).toHaveTextContent('Funded');
+  });
+
+  it('covers an overspent category from the Overspent card', async () => {
+    const { user } = await openBudget({ 'GET /api/budget/:month': { body: sampleBudget() } });
+    await user.click(await screen.findByRole('button', { name: 'Cover' }));
+    const sheet = screen.getByRole('dialog', { name: 'Cover Groceries' });
+    expect(within(sheet).getByRole('radio', { name: 'Move in' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(sheet).getByTestId('keypad-expression')).toHaveTextContent('80');
+  });
+});
+
+describe('inline assign mode', () => {
+  it('edits the Assigned of the tapped category on a docked keypad, in place of the tab bar', async () => {
+    const { user, requests } = await openBudget({
+      'GET /api/budget/:month': { body: sampleBudget() },
+      'PUT /api/budget/:month/assignments/:categoryId': { body: {} },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Assign Electricity' }));
+    const panel = screen.getByRole('group', { name: 'Assign to Electricity' });
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New transaction' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Assign Electricity' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('assign-editor')).toHaveTextContent('100,00 zł');
+    // The group bands switch to Assigned and Available totals.
+    expect(within(screen.getByRole('region', { name: 'Bills' })).getByRole('heading')).toHaveTextContent(
+      'BillsAssigned2 100,00 złAvailable2 100,00 zł',
+    );
+
+    for (const key of ['1', '2', '0', 'Plus', '3', '0']) await user.click(within(panel).getByRole('button', { name: key }));
+    expect(screen.getByTestId('assign-editor')).toHaveTextContent('120 + 30');
+    await user.click(within(panel).getByRole('button', { name: 'Equals' }));
+    expect(screen.getByTestId('assign-editor')).toHaveTextContent('150,00 zł');
+    await user.click(within(panel).getByRole('button', { name: 'done' }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: /^Assign to/ })).toBeNull());
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(writes(requests)).toEqual([
+      { method: 'PUT', path: '/api/budget/2026-11/assignments/c-power', body: { amount: 15000 } },
+    ]);
+  });
+
+  it("fills what the target needs, saves when the editor moves to another category, and cancels without saving", async () => {
+    const { user, requests } = await openBudget({
+      'GET /api/budget/:month': { body: sampleBudget() },
+      'PUT /api/budget/:month/assignments/:categoryId': { body: {} },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Assign Electricity' }));
+    let panel = screen.getByRole('group', { name: 'Assign to Electricity' });
+    await user.click(within(panel).getByRole('button', { name: /^Assign 150,00\szł more to reach your target$/ }));
+    expect(screen.getByTestId('assign-editor')).toHaveTextContent('250,00 zł');
+    await user.click(screen.getByRole('button', { name: 'Assign Rent' }));
+    panel = screen.getByRole('group', { name: 'Assign to Rent' });
+    await user.click(within(panel).getByRole('button', { name: '9' }));
+    await user.click(within(panel).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: /^Assign to/ })).toBeNull();
+    expect(writes(requests)).toEqual([
+      { method: 'PUT', path: '/api/budget/2026-11/assignments/c-power', body: { amount: 25000 } },
+    ]);
+  });
+
+  it('opens Move Money and the details from the panel', async () => {
+    const { user } = await openBudget({ 'GET /api/budget/:month': { body: sampleBudget() } });
+    await user.click(await screen.findByRole('button', { name: 'Assign Rent' }));
+    const panel = screen.getByRole('group', { name: 'Assign to Rent' });
+    await user.click(within(panel).getByRole('button', { name: 'Move Money' }));
+    expect(screen.getByRole('dialog', { name: 'Move Money: Rent' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(within(panel).getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('dialog', { name: 'Rent' })).toBeInTheDocument();
   });
 });

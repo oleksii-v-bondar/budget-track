@@ -110,7 +110,6 @@ export function Sheet({ open, onClose, title, children, size = 'auto', onDone, d
           size === 'full' ? 'h-[calc(100dvh-max(2.5rem,env(safe-area-inset-top)))]' : 'max-h-[calc(100dvh-max(2.5rem,env(safe-area-inset-top)))]',
         )}
       >
-        <div aria-hidden="true" className="absolute top-1.5 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-white/15" />
         <div
           className={cx(
             'absolute inset-x-0 top-0 z-10 grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 px-4 pt-4 pb-2 transition-colors',
@@ -135,6 +134,7 @@ export function Sheet({ open, onClose, title, children, size = 'auto', onDone, d
           >
             {title}
           </h2>
+          <div aria-hidden="true" className="absolute top-1.5 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-white/15" />
           <div className="flex justify-end">
             {onDone && (
               <button

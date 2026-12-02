@@ -16,7 +16,7 @@ export function Pill({ tone, children, className }: { tone: PillTone; children: 
   return (
     <span
       data-tone={tone}
-      className={cx('inline-flex rounded-full px-2.5 py-0.5 text-[16px] leading-snug font-semibold tabular-nums whitespace-nowrap', TONES[tone], className)}
+      className={cx('inline-flex rounded-full px-2 py-px text-[15.5px] leading-snug font-semibold tabular-nums whitespace-nowrap', TONES[tone], className)}
     >
       {children}
     </span>

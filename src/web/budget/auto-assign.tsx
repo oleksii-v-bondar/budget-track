@@ -1,4 +1,4 @@
-import { AUTO_ASSIGN_STRATEGIES } from '../../shared/api/budget';
+import { AUTO_ASSIGN_STRATEGIES, type AutoAssignRequest } from '../../shared/api/budget';
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
 import { formErrorsOf } from '../lib/form-errors';
@@ -20,21 +20,23 @@ const STRATEGIES: Record<Strategy, { label: string; description: string }> = {
 
 interface AutoAssignListProps {
   month: string;
+  /** Every visible category (the default), or one group or category. */
+  scope?: AutoAssignRequest['scope'];
   /** After the server has assigned (the toast offers Undo). */
   onDone: () => void;
 }
 
-/** Spec §7: one button per strategy for every visible category; each run is one undoable command. */
-export function AutoAssignList({ month, onDone }: AutoAssignListProps) {
+/** Spec §7: one button per strategy for every visible category (or `scope`); each run is one undoable command. */
+export function AutoAssignList({ month, scope = { type: 'all' }, onDone }: AutoAssignListProps) {
   const online = useOnline();
   const run = useCommand((strategy: Strategy) =>
-    unwrap(api.api.budget[':month']['auto-assign'].$post({ param: { month }, json: { strategy, scope: { type: 'all' } } })),
+    unwrap(api.api.budget[':month']['auto-assign'].$post({ param: { month }, json: { strategy, scope } })),
   );
   const errors = formErrorsOf(run.error, []);
   return (
     <div className="flex flex-col gap-2">
       <FormError message={errors.form} />
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+      <ul className="divide-y divide-line overflow-hidden rounded-[1.25rem] bg-raised">
         {AUTO_ASSIGN_STRATEGIES.map((strategy) => (
           <li key={strategy}>
             <button

@@ -159,3 +159,32 @@ export function describeTarget(target: TargetDto): string {
   } else when = `by ${due}`;
   return `${money} ${when} (${mode})${starts}`;
 }
+
+const capitalOrdinal = (day: number | null) => (day === null ? 'Last Day' : ordinal(day));
+
+/**
+ * A target as YNAB's Target card heads it: what to do ("Set Aside Another 120,00 zł Each Month") and when ("By the
+ * 21st of the Month").
+ */
+export function targetHeadline(target: TargetDto): { title: string; detail: string } {
+  const money = formatMoney(target.amount);
+  const due = target.dueDate ? `By ${formatDate(target.dueDate)}` : '';
+  if (target.kind === 'balance') return { title: `Have a Balance of ${money}`, detail: due || 'Anytime' };
+  if (target.kind === 'debt') {
+    if (target.debtMode === 'fixed') return { title: `Pay ${money} Each Month`, detail: 'Toward the Debt' };
+    if (target.debtMode === 'payoff_by_date') return { title: 'Pay Off the Debt', detail: due };
+    return { title: 'Pay the Minimum Payment', detail: 'Each Month' };
+  }
+  const verb = target.mode === 'refill' ? `Refill Up to ${money}` : `Set Aside Another ${money}`;
+  if (target.cadence === 'weekly') return { title: `${verb} Each Week`, detail: `Every ${WEEKDAYS[target.dueWeekday ?? 0]}` };
+  if (target.cadence === 'monthly') {
+    return { title: `${verb} Each Month`, detail: `By the ${capitalOrdinal(target.dueDayOfMonth)} of the Month` };
+  }
+  if (target.cadence === 'yearly') return { title: `${verb} Each Year`, detail: due };
+  if (target.repeatUnit && target.repeatEvery) {
+    const unit = target.repeatUnit === 'month' ? 'Month' : 'Year';
+    const every = target.repeatEvery === 1 ? `Each ${unit}` : `Every ${target.repeatEvery} ${unit}s`;
+    return { title: `${verb} ${every}`, detail: due };
+  }
+  return { title: target.mode === 'refill' ? `Refill Up to ${money}` : `Have ${money}`, detail: due };
+}

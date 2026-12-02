@@ -73,7 +73,7 @@ describe('Move money', () => {
     renderApp('/budget?month=2026-11');
     await userEvent.click(await screen.findByTestId(`category-${id}`));
     const sheet = screen.getByRole('dialog');
-    await userEvent.click(within(sheet).getByRole('tab', { name: 'Move' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Available/ }));
     return { ...server, sheet };
   }
 
@@ -84,7 +84,7 @@ describe('Move money', () => {
     await userEvent.selectOptions(within(sheet).getByRole('combobox', { name: 'To Groceries from' }), READY_TO_ASSIGN);
     await userEvent.click(within(sheet).getByRole('button', { name: 'Move' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Move money');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(sheet).getByRole('region', { name: 'Balance' })).toBeInTheDocument();
     expect(writes(requests)).toEqual([
       { method: 'POST', path: '/api/budget/2026-11/move', body: { from: null, to: 'c-groceries', amount: 8000 } },
     ]);

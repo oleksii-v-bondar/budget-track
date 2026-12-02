@@ -4,13 +4,12 @@ import type { BudgetCategoryDto, BudgetMonthDto } from '../../shared/api/budget'
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
 import { type FormErrors, formErrorsOf } from '../lib/form-errors';
-import { formatMoney, formatMonth } from '../lib/format';
+import { formatMonth } from '../lib/format';
 import { AmountField } from '../ui/amount-field';
 import { Button } from '../ui/button';
 import { DateField, FormError, SegmentedControl, SelectField, TextField } from '../ui/field';
 import {
   type CustomRepeat,
-  describeTarget,
   type SetTargetInput,
   type SpendingCadence,
   TARGET_FIELDS,
@@ -198,50 +197,27 @@ function TargetEditor({ view, category, onDone }: TargetPanelProps) {
   );
 }
 
-/** Spec §11 Target: the category's target and how it stands; edit, snooze for this month, or delete it. */
+/** Spec §11 Target: the form for the category's target (a new one without), and Delete Target when it has one. */
 export function TargetPanel({ view, category, onDone }: TargetPanelProps) {
-  const [editing, setEditing] = useState(false);
-  const target = category.target;
-  const id = { param: { id: category.id } };
-  const change = useCommand((action: 'snooze' | 'unsnooze' | 'delete'): Promise<unknown> => {
-    if (action === 'snooze') return unwrap(api.api.categories[':id'].target.snooze.$post({ ...id, json: { month: view.month } }));
-    if (action === 'unsnooze') return unwrap(api.api.categories[':id'].target.snooze.$delete(id));
-    return unwrap(api.api.categories[':id'].target.$delete(id));
-  });
-  const errors = formErrorsOf(change.error, []);
-
-  if (!target || editing) return <TargetEditor view={view} category={category} onDone={onDone} />;
-  const evaluation = category.targetEvaluation;
-  const snoozed = target.snoozedMonth === view.month;
-  const busy = (action: string) => change.isPending && change.variables === action;
+  const remove = useCommand(() => unwrap(api.api.categories[':id'].target.$delete({ param: { id: category.id } })));
+  const errors = formErrorsOf(remove.error, []);
   return (
-    <div className="flex flex-col gap-3">
-      <p className="font-medium">{describeTarget(target)}</p>
-      {evaluation ? (
-        <p className="text-sm text-muted">
-          Needed in {formatMonth(view.month)}: {formatMoney(evaluation.need)}
-          {snoozed && ' (snoozed)'}
-        </p>
-      ) : (
-        <p className="text-sm text-muted">It starts in {formatMonth(target.startMonth)}.</p>
+    <div className="flex flex-col gap-4">
+      <TargetEditor view={view} category={category} onDone={onDone} />
+      {category.target && (
+        <>
+          <FormError message={errors.form} />
+          <Button
+            variant="ghost"
+            className="text-red-400"
+            mutating
+            busy={remove.isPending}
+            onClick={() => remove.mutate(undefined, { onSuccess: onDone })}
+          >
+            Delete Target
+          </Button>
+        </>
       )}
-      <FormError message={errors.form} />
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={() => setEditing(true)}>
-          Edit target
-        </Button>
-        <Button
-          variant="secondary"
-          mutating
-          busy={busy('snooze') || busy('unsnooze')}
-          onClick={() => change.mutate(snoozed ? 'unsnooze' : 'snooze', { onSuccess: onDone })}
-        >
-          {snoozed ? 'Unsnooze' : 'Snooze this month'}
-        </Button>
-      </div>
-      <Button variant="ghost" className="text-red-400" mutating busy={busy('delete')} onClick={() => change.mutate('delete', { onSuccess: onDone })}>
-        Delete target
-      </Button>
     </div>
   );
 }

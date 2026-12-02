@@ -89,7 +89,8 @@ describe('Edit Plan', () => {
     await openEditPlan();
     expect(row('c-rent')).toHaveTextContent(/^Rent2 000,00 zł$/);
     expect(row('c-groceries')).toHaveTextContent(/^Groceries1 400,00 zł350,00 zł Weekly$/);
-    expect(row('c-fun')).toHaveTextContent(/^Fun moneyNo target$/);
+    expect(row('c-fun')).toHaveTextContent(/^Fun money$/);
+    expect(screen.getByRole('button', { name: 'Add a target to Fun money' })).toHaveTextContent('Add Target');
     expect(group('Everyday').getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       expect.stringMatching(/^Groceries/),
       expect.stringMatching(/^Eating out/),

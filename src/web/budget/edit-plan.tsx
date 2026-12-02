@@ -10,6 +10,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { addMonths } from '../../engine/dates';
 import type { BudgetCategoryDto, BudgetGroupDto, BudgetMonthDto } from '../../shared/api/budget';
 import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
@@ -26,10 +27,11 @@ import {
   MoreCircleIcon,
   PencilIcon,
   PlusCircleIcon,
+  PlusIcon,
   ReorderIcon,
 } from '../ui/icons';
 import { Sheet } from '../ui/sheet';
-import { budgetSettingsQuery } from './budget-api';
+import { budgetMonthQuery, budgetSettingsQuery } from './budget-api';
 import { AddCategoryForm, AddGroupForm, EditCategoryForm, IncomeForm, RenameGroupForm } from './edit-sheets';
 import { costToBeMe, monthlyTargetAmount, targetCadenceLabel } from './plan-targets';
 import { reorderOnDragEnd } from './reorder';
@@ -152,7 +154,7 @@ type Editing =
   | { type: 'add-group' }
   | { type: 'rename-group'; group: BudgetGroupDto }
   | { type: 'add-category'; group: BudgetGroupDto }
-  | { type: 'category'; category: BudgetCategoryDto; group: BudgetGroupDto }
+  | { type: 'category'; category: BudgetCategoryDto; group: BudgetGroupDto; tab?: 'details' | 'target' }
   | { type: 'income' }
   | null;
 
@@ -236,26 +238,58 @@ interface CategoryRowProps {
   /** In reorder mode: the drag handle; the row then opens nothing. */
   handle: ReactNode;
   onOpen: () => void;
+  /** "+ Add Target" on a row without a target. */
+  onAddTarget: () => void;
 }
 
-/** A category and what its target costs a month ("No target" without one), with the target's cadence under it. */
-function CategoryRow({ category, month, handle, onOpen }: CategoryRowProps) {
+/**
+ * A category and what its target costs a month, with the target's cadence under it; without a target, "+ Add Target"
+ * opens the target form.
+ */
+function CategoryRow({ category, month, handle, onOpen, onAddTarget }: CategoryRowProps) {
   const amount = monthlyTargetAmount(category, month);
   const cadence = category.target && targetCadenceLabel(category.target);
-  const content = (
-    <>
-      <span className="min-w-0 flex-1 truncate text-[17px]">{category.name}</span>
-      <span className="flex shrink-0 flex-col items-end text-right tabular-nums">
-        {amount === null ? (
-          <span className="text-muted">No target</span>
-        ) : (
-          <span className="text-[17px] text-gray-300">{formatMoney(amount)}</span>
-        )}
-        {cadence && <span className="text-sm text-muted">{cadence}</span>}
-      </span>
-    </>
+  const name = <span className="min-w-0 flex-1 truncate text-[17px]">{category.name}</span>;
+  const target = amount !== null && (
+    <span className="flex shrink-0 flex-col items-end text-right tabular-nums">
+      <span className="text-[17px] font-semibold text-gray-300">{formatMoney(amount)}</span>
+      {cadence && <span className="text-sm text-muted">{cadence}</span>}
+    </span>
   );
-  if (handle) return <div className="flex min-h-16 items-center gap-3 py-2 pr-2 pl-5">{content}{handle}</div>;
+  if (handle) {
+    return (
+      <div className="flex min-h-16 items-center gap-3 py-2 pr-2 pl-5">
+        {name}
+        {amount === null ? <span className="text-muted">No target</span> : target}
+        {handle}
+      </div>
+    );
+  }
+  if (amount === null) {
+    return (
+      <div className="flex min-h-16 items-center gap-2 pr-3 pl-5">
+        <button
+          type="button"
+          data-testid={`plan-row-${category.id}`}
+          aria-haspopup="dialog"
+          onClick={onOpen}
+          className="flex min-h-16 min-w-0 flex-1 items-center py-2 text-left"
+        >
+          {name}
+        </button>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Add a target to ${category.name}`}
+          onClick={onAddTarget}
+          className="flex min-h-11 shrink-0 items-center gap-1 rounded-full px-2 text-[17px] font-semibold text-link hover:bg-brand-light"
+        >
+          <PlusIcon className="size-5" strokeWidth={2.5} />
+          Add Target
+        </button>
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -264,7 +298,8 @@ function CategoryRow({ category, month, handle, onOpen }: CategoryRowProps) {
       onClick={onOpen}
       className="flex min-h-16 w-full items-center gap-3 px-5 py-2 text-left hover:bg-white/5"
     >
-      {content}
+      {name}
+      {target}
     </button>
   );
 }
@@ -339,6 +374,7 @@ function GroupSection({ group, allCategoryIds, month, reordering, handle, onEdit
               month={month}
               handle={categoryHandle}
               onOpen={() => onEdit({ type: 'category', category, group })}
+              onAddTarget={() => onEdit({ type: 'category', category, group, tab: 'target' })}
             />
           )}
         </ReorderList>
@@ -468,6 +504,20 @@ function SummaryCard({ month, total, income, ready, onEditIncome }: SummaryCardP
   );
 }
 
+/** "Next month's targets could increase to X": only when next month's targets cost something else than this month's. */
+function NextMonthCard({ view, total }: { view: BudgetMonthDto; total: number }) {
+  const next = addMonths(view.month, 1);
+  const nextView = useQuery({ ...budgetMonthQuery(next), enabled: next <= view.lastMonth });
+  const nextTotal = nextView.data ? costToBeMe(nextView.data) : null;
+  if (nextTotal === null || nextTotal === total) return null;
+  return (
+    <p data-testid="next-month-targets" className="mx-4 mt-5 rounded-[1.75rem] bg-raised px-6 py-4 text-center text-[17px]">
+      Next month’s targets could {nextTotal > total ? 'increase' : 'decrease'} to{' '}
+      <span className="inline-block rounded-md bg-white/10 px-1.5 font-semibold tabular-nums">{formatMoney(nextTotal)}</span>
+    </p>
+  );
+}
+
 const PILL =
   'flex h-14 items-center justify-center gap-3 rounded-full bg-raised text-lg font-semibold text-white ring-1 ring-white/5 hover:bg-white/10 aria-pressed:bg-brand-light aria-pressed:ring-brand';
 
@@ -517,6 +567,7 @@ export function EditPlan({ view, onClose }: { view: BudgetMonthDto; onClose: () 
           ready={!settings.isPending}
           onEditIncome={() => setEditing({ type: 'income' })}
         />
+        <NextMonthCard view={view} total={total} />
         <div className="mt-5 grid grid-cols-2 gap-3 px-4">
           <button type="button" aria-haspopup="dialog" className={PILL} onClick={() => setEditing({ type: 'add-group' })}>
             <FolderPlusIcon className="size-6" />
@@ -569,7 +620,13 @@ export function EditPlan({ view, onClose }: { view: BudgetMonthDto; onClose: () 
       </Sheet>
       <Sheet open={editing?.type === 'category'} onClose={close} title={editing?.type === 'category' ? editing.category.name : ''}>
         {editing?.type === 'category' && (
-          <EditCategoryForm view={view} category={editing.category} group={editing.group} onDone={close} />
+          <EditCategoryForm
+            view={view}
+            category={editing.category}
+            group={editing.group}
+            initialTab={editing.tab}
+            onDone={close}
+          />
         )}
       </Sheet>
       <Sheet open={editing?.type === 'income'} onClose={close} title="Monthly Income">

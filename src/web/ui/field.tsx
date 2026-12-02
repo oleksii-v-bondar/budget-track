@@ -178,7 +178,7 @@ export function Switch({ label, checked, onChange, disabled, icon }: SwitchProps
         aria-hidden="true"
         className={cx(
           'relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors',
-          checked ? 'bg-income' : 'bg-zero',
+          checked ? 'bg-income' : 'bg-white/25',
         )}
       >
         <span

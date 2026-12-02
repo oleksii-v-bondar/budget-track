@@ -1,28 +1,34 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BudgetMonthDto } from '../../shared/api/budget';
 import { api, ApiError, unwrap } from '../lib/api';
 import { errorMessage } from '../lib/commands';
-import { formatMoney, formatMonth, formatMonthShort } from '../lib/format';
+import { formatMoney, formatMonth } from '../lib/format';
+import { MoreMenu } from '../shell/more-menu';
 import { ScreenHeader } from '../shell/screen-header';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
-import { ChevronDownIcon, ChevronRightIcon, CloseIcon, EditIcon, FilterIcon, NoteIcon } from '../ui/icons';
+import { BarsIcon, ChevronRightIcon, EditIcon, ExpandIcon, FilterIcon, NoteIcon } from '../ui/icons';
+import { MenuItem } from '../ui/menu';
 import { Sheet } from '../ui/sheet';
+import { AssignPanel, useAssignMode } from './assign-panel';
+import { AutoAssignList } from './auto-assign';
 import { budgetMonthQuery } from './budget-api';
+import { CategoryDetailsSheet } from './category-details';
 import { CategoryList } from './category-list';
-import { CategorySheetContent } from './category-sheet';
+import { type CollapsedGroups, useCollapsedGroups, useHideProgressBars } from './collapsed-groups';
 import { EditPlan } from './edit-plan';
-import { FilterMenu } from './filter-menu';
-import { BUDGET_FILTERS, type BudgetFilter, filterCounts } from './filters';
-import { MonthPicker } from './month-picker';
+import type { BudgetFilter } from './filters';
+import { MonthSwitcher } from './month-picker';
+import { MoveMoneyForm } from './move-money-form';
 import { NoteForm } from './note-form';
 import { RtaSheetContent } from './rta-sheet';
 import { findCategory, type RtaTone, rtaTone } from './view-model';
+import { ViewsList } from './views-sheet';
 
 const BANNER_TONES: Record<RtaTone, string> = {
-  green: 'bg-lime text-page',
-  red: 'bg-red-500 text-white',
+  green: 'bg-lime text-lime-ink',
+  red: 'bg-danger text-white',
   grey: 'bg-zero text-white',
 };
 
@@ -37,34 +43,53 @@ function RtaBanner({ amount, onOpen }: { amount: number; onOpen: () => void }) {
       aria-haspopup="dialog"
       onClick={onOpen}
       className={cx(
-        'mx-4 flex flex-wrap items-center justify-between gap-x-3 rounded-full px-5 py-4 text-left',
+        'mt-2 flex min-h-14 w-full flex-wrap items-center justify-between gap-x-3 rounded-full px-5 py-2.5 text-left',
         BANNER_TONES[tone],
       )}
     >
-      <span className="text-2xl leading-tight font-bold tabular-nums">{formatMoney(amount)}</span>
-      <span className="flex items-center gap-1 text-base font-medium whitespace-nowrap">
+      <span className="text-[24px] leading-tight font-bold tabular-nums">{formatMoney(amount)}</span>
+      <span className="flex items-center gap-1 text-[17px] whitespace-nowrap">
         Ready to Assign
-        <ChevronRightIcon className="size-5" />
+        <ChevronRightIcon className="size-5" strokeWidth={2.5} />
       </span>
     </button>
   );
 }
 
-/** The month note (spec §11): its text, or an invitation to write one. */
-function MonthNote({ month, note, onOpen }: { month: string; note: string | null; onOpen: () => void }) {
+/** The overspent categories (hidden ones too), in the Plan's order; Uncategorized takes no money, so it isn't one. */
+function overspentIds(view: BudgetMonthDto): string[] {
+  return view.groups
+    .flatMap((group) => group.categories)
+    .filter((category) => category.available < 0)
+    .map((category) => category.id);
+}
+
+/** "1 Overspent category [Cover]": Cover moves money to the first one. */
+function OverspentCard({ count, onCover }: { count: number; onCover: () => void }) {
+  return (
+    <div className="mx-4 mt-3 flex min-h-14 items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-4">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#5c0f22] text-[15px] font-semibold text-white">
+        {count}
+      </span>
+      <span className="flex-1 text-[17px]">Overspent {count === 1 ? 'category' : 'categories'}</span>
+      <Button variant="tinted" aria-haspopup="dialog" className="min-h-10 px-6" onClick={onCover}>
+        Cover
+      </Button>
+    </div>
+  );
+}
+
+/** The month note (spec §11), when there is one; the "…" menu adds one. */
+function MonthNote({ note, onOpen }: { note: string; onOpen: () => void }) {
   return (
     <button
       type="button"
       aria-haspopup="dialog"
       onClick={onOpen}
-      className="mx-4 flex items-start gap-2 rounded-xl px-2 py-1.5 text-left text-sm text-muted hover:bg-white/5"
+      className="mx-4 mt-3 flex w-[calc(100%-2rem)] items-start gap-2 rounded-2xl bg-surface px-4 py-3 text-left text-[15px] text-gray-200"
     >
-      <NoteIcon className="size-5 shrink-0" />
-      {note ? (
-        <span className="line-clamp-2 whitespace-pre-line text-gray-200">{note}</span>
-      ) : (
-        <span>Add a note for {formatMonth(month)}</span>
-      )}
+      <NoteIcon className="size-5 shrink-0 text-muted" />
+      <span className="line-clamp-2 whitespace-pre-line">{note}</span>
     </button>
   );
 }
@@ -73,9 +98,8 @@ function BudgetSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-3 px-4 pt-2">
       <span className="sr-only">Loading the budget…</span>
-      <div className="h-16 animate-pulse rounded-full bg-raised" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-14 animate-pulse rounded-xl bg-surface" />
+        <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface" />
       ))}
     </div>
   );
@@ -97,46 +121,87 @@ function LoadError({ error, onRetry, onThisMonth }: { error: unknown; onRetry: (
   );
 }
 
-/** The sheet of the category with `categoryId`; it closes by itself if the category goes away (deleted, undone). */
-function CategorySheet({
-  view,
-  categoryId,
-  onClose,
-}: {
-  view: BudgetMonthDto;
-  categoryId: string | null;
-  onClose: () => void;
-}) {
-  const category = categoryId === null ? null : findCategory(view, categoryId);
-  return (
-    <Sheet open={category !== null} onClose={onClose} title={category?.name ?? ''}>
-      {category && <CategorySheetContent view={view} category={category} onDone={onClose} />}
-    </Sheet>
-  );
-}
+const TOOL = 'flex h-11 w-12 items-center justify-center rounded-full hover:bg-white/10';
 
-const TOOL = 'flex size-11 items-center justify-center rounded-full hover:bg-white/10';
-
-/** The top bar's left end: Edit Plan and the filters. */
-function PlanTools({ filter, onEdit, onFilter }: { filter: BudgetFilter; onEdit: () => void; onFilter: () => void }) {
+/** The top bar's left end: a glass pill with Edit Plan and Views. */
+function PlanTools({ filter, onEdit, onViews }: { filter: BudgetFilter; onEdit: () => void; onViews: () => void }) {
   return (
-    <div className="flex items-center rounded-full bg-raised px-1 ring-1 ring-white/5">
+    <div className="flex items-center rounded-full bg-glass px-0.5 shadow-lg ring-1 ring-white/10 backdrop-blur-xl">
       <button type="button" aria-label="Edit Plan" className={TOOL} onClick={onEdit}>
-        <EditIcon />
+        <EditIcon className="size-[26px]" />
       </button>
-      <button
-        type="button"
-        aria-label="Filter categories"
-        aria-haspopup="dialog"
-        className={cx(TOOL, 'relative')}
-        onClick={onFilter}
-      >
-        <FilterIcon />
-        {filter !== 'all' && <span className="absolute top-2 right-2 size-2 rounded-full bg-brand" />}
+      <button type="button" aria-label="Views" aria-haspopup="dialog" className={cx(TOOL, 'relative')} onClick={onViews}>
+        <FilterIcon className="size-[26px]" />
+        {filter !== 'all' && <span data-testid="view-dot" className="absolute top-2 right-2.5 size-2 rounded-full bg-link" />}
       </button>
     </div>
   );
 }
+
+interface PlanMenuProps {
+  month: string;
+  groupIds: string[];
+  collapsed: CollapsedGroups;
+  bars: ReturnType<typeof useHideProgressBars>;
+  hasNote: boolean;
+  onNote: () => void;
+}
+
+/** "Collapse/Expand ›", which shows Collapse All and Expand All under it (closed again each time the menu opens). */
+function CollapseExpand({ groupIds, collapsed }: { groupIds: string[]; collapsed: CollapsedGroups }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <MenuItem icon={<ExpandIcon />} chevron aria-expanded={shown} onSelect={() => setShown(!shown)}>
+        Collapse/Expand
+      </MenuItem>
+      {shown && (
+        <div className="ml-9">
+          <MenuItem onSelect={() => collapsed.collapseAll(groupIds)}>Collapse All</MenuItem>
+          <MenuItem onSelect={() => collapsed.expandAll()}>Expand All</MenuItem>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The Plan's "…": Undo and Redo, Collapse/Expand (all groups), Hide Progress Bars, the month's note, Settings. */
+function PlanMenu({ month, groupIds, collapsed, bars, hasNote, onNote }: PlanMenuProps) {
+  return (
+    <MoreMenu>
+      <CollapseExpand groupIds={groupIds} collapsed={collapsed} />
+      <MenuItem icon={<BarsIcon />} onSelect={bars.toggle}>
+        {bars.hidden ? 'Show Progress Bars' : 'Hide Progress Bars'}
+      </MenuItem>
+      <MenuItem
+        icon={<NoteIcon />}
+        aria-label={hasNote ? `Edit the note for ${formatMonth(month)}` : `Add a note for ${formatMonth(month)}`}
+        onSelect={onNote}
+      >
+        {hasNote ? 'Edit Month Note' : 'Add Month Note'}
+      </MenuItem>
+    </MoreMenu>
+  );
+}
+
+/** The sticky top bar's height, for the group bands to stick under it. */
+function useHeight<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, height };
+}
+
+type Open =
+  | { type: 'rta' | 'note' | 'views' }
+  | { type: 'details' | 'move' | 'auto-assign'; categoryId: string }
+  | null;
 
 export interface BudgetScreenProps {
   /** 'YYYY-MM' */
@@ -148,63 +213,89 @@ export interface BudgetScreenProps {
 }
 
 /**
- * The Plan (Budget) screen (spec §11) for `month`. Switching months keeps the last month on screen, dimmed, until the
- * new one arrives.
+ * The Plan (Budget) screen (spec §11) for `month`, as in YNAB's iOS app. Switching months keeps the last month on
+ * screen, dimmed, until the new one arrives. Tapping a category opens its details; tapping its amounts starts inline
+ * assign mode, with a keypad docked in place of the tab bar.
  */
 export function BudgetScreen({ month, filter, onMonthChange, onFilterChange }: BudgetScreenProps) {
   const query = useQuery({ ...budgetMonthQuery(month), placeholderData: keepPreviousData });
   const [editing, setEditing] = useState(false);
-  const [open, setOpen] = useState<'rta' | 'note' | 'month' | 'filter' | { categoryId: string } | null>(null);
-  const close = () => setOpen(null);
+  const [open, setOpen] = useState<Open>(null);
+  const collapsed = useCollapsedGroups();
+  const bars = useHideProgressBars();
+  const bar = useHeight<HTMLDivElement>();
   const view = query.data;
-  const filterLabel = BUDGET_FILTERS.find((f) => f.value === filter)!.label;
+  const assign = useAssignMode(view);
+  const close = () => setOpen(null);
+  const openFor = (type: 'details' | 'move' | 'auto-assign') => (categoryId: string) => setOpen({ type, categoryId });
+  const categoryOf = (type: string) => (open && 'categoryId' in open && open.type === type ? open.categoryId : null);
 
   if (view && editing) return <EditPlan view={view} onClose={() => setEditing(false)} />;
+  const overspent = view ? overspentIds(view) : [];
+  const moving = view && categoryOf('move') ? findCategory(view, categoryOf('move')!) : null;
+  const autoAssigning = view && categoryOf('auto-assign') ? findCategory(view, categoryOf('auto-assign')!) : null;
   return (
     <div className="pb-4">
       <h1 className="sr-only">Plan</h1>
       <ScreenHeader
-        left={<PlanTools filter={filter} onEdit={() => setEditing(true)} onFilter={() => setOpen('filter')} />}
-        center={
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setOpen('month')}
-            className="flex min-h-11 items-center gap-1 rounded-full px-2 text-xl font-bold whitespace-nowrap"
-          >
-            {formatMonthShort(month)}
-            <ChevronDownIcon className="size-5" />
-          </button>
+        barRef={bar.ref}
+        left={<PlanTools filter={filter} onEdit={() => setEditing(true)} onViews={() => setOpen({ type: 'views' })} />}
+        center={<MonthSwitcher month={month} bounds={view ?? null} onPick={(picked) => onMonthChange(picked)} />}
+        more={
+          <PlanMenu
+            month={month}
+            groupIds={view?.groups.map((g) => g.id) ?? []}
+            collapsed={collapsed}
+            bars={bars}
+            hasNote={Boolean(view?.note)}
+            onNote={() => setOpen({ type: 'note' })}
+          />
         }
+        below={view && <RtaBanner amount={view.rta.readyToAssign} onOpen={() => setOpen({ type: 'rta' })} />}
       />
       {view ? (
-        <div
-          aria-busy={query.isPlaceholderData || undefined}
-          className={cx('mt-3 flex flex-col gap-3', query.isPlaceholderData && 'opacity-60')}
-        >
-          <RtaBanner amount={view.rta.readyToAssign} onOpen={() => setOpen('rta')} />
-          <MonthNote month={view.month} note={view.note} onOpen={() => setOpen('note')} />
-          {filter !== 'all' && (
-            <button
-              type="button"
-              aria-label={`Show all categories (now: ${filterLabel})`}
-              onClick={() => onFilterChange('all')}
-              className="mx-4 flex min-h-9 items-center gap-2 self-start rounded-full bg-brand-light px-4 text-sm font-semibold text-indigo-200"
-            >
-              {filterLabel}
-              <CloseIcon className="size-4" />
-            </button>
+        <div aria-busy={query.isPlaceholderData || undefined} className={cx(query.isPlaceholderData && 'opacity-60')}>
+          {overspent.length > 0 && <OverspentCard count={overspent.length} onCover={() => setOpen({ type: 'move', categoryId: overspent[0]! })} />}
+          {view.note && <MonthNote note={view.note} onOpen={() => setOpen({ type: 'note' })} />}
+          <div className="h-3" />
+          <CategoryList
+            view={view}
+            filter={filter}
+            collapsed={collapsed}
+            stickyTop={bar.height}
+            month={view.month}
+            hideBars={bars.hidden}
+            assign={assign.category ? { categoryId: assign.category.id, editor: assign.editor } : null}
+            onOpen={openFor('details')}
+            onAssign={assign.start}
+          />
+          {assign.category && (
+            <>
+              {/* Room to scroll the last rows above the docked keypad. */}
+              <div aria-hidden="true" className="h-56" />
+              <AssignPanel
+                view={view}
+                mode={assign}
+                category={assign.category}
+                onAutoAssign={() => openFor('auto-assign')(assign.category!.id)}
+                onMoveMoney={() => openFor('move')(assign.category!.id)}
+                onDetails={() => openFor('details')(assign.category!.id)}
+              />
+            </>
           )}
-          <CategoryList view={view} filter={filter} onOpen={(categoryId) => setOpen({ categoryId })} />
-          <Sheet open={open === 'rta'} onClose={close} title="Ready to Assign">
+          <Sheet open={open?.type === 'rta'} onClose={close} title="Ready to Assign">
             <RtaSheetContent view={view} onDone={close} />
           </Sheet>
-          <CategorySheet
-            view={view}
-            categoryId={typeof open === 'object' && open ? open.categoryId : null}
-            onClose={close}
-          />
-          <Sheet open={open === 'note'} onClose={close} title={`Note for ${formatMonth(view.month)}`}>
+          <CategoryDetailsSheet view={view} categoryId={categoryOf('details')} onClose={close} />
+          <Sheet open={moving !== null} onClose={close} title={moving && moving.available < 0 ? `Cover ${moving.name}` : `Move Money: ${moving?.name ?? ''}`}>
+            {moving && <MoveMoneyForm view={view} category={moving} onDone={close} />}
+          </Sheet>
+          <Sheet open={autoAssigning !== null} onClose={close} title={`Auto-Assign: ${autoAssigning?.name ?? ''}`}>
+            {autoAssigning && (
+              <AutoAssignList month={view.month} scope={{ type: 'category', id: autoAssigning.id }} onDone={close} />
+            )}
+          </Sheet>
+          <Sheet open={open?.type === 'note'} onClose={close} title={`Note for ${formatMonth(view.month)}`}>
             <NoteForm
               label="Note"
               initial={view.note}
@@ -214,35 +305,20 @@ export function BudgetScreen({ month, filter, onMonthChange, onFilterChange }: B
               onDone={close}
             />
           </Sheet>
-        </div>
-      ) : query.isError ? (
-        <LoadError error={query.error} onRetry={() => void query.refetch()} onThisMonth={() => onMonthChange()} />
-      ) : (
-        <BudgetSkeleton />
-      )}
-      {view && (
-        <>
-          <Sheet open={open === 'month'} onClose={close} title="Choose a month">
-            <MonthPicker
-              month={month}
-              bounds={view}
-              onPick={(picked) => {
-                close();
-                onMonthChange(picked);
-              }}
-            />
-          </Sheet>
-          <Sheet open={open === 'filter'} onClose={close} title="Show">
-            <FilterMenu
+          <Sheet open={open?.type === 'views'} onClose={close} title="Views">
+            <ViewsList
               value={filter}
-              counts={filterCounts(view)}
               onChange={(picked) => {
                 close();
                 onFilterChange(picked);
               }}
             />
           </Sheet>
-        </>
+        </div>
+      ) : query.isError ? (
+        <LoadError error={query.error} onRetry={() => void query.refetch()} onThisMonth={() => onMonthChange()} />
+      ) : (
+        <BudgetSkeleton />
       )}
     </div>
   );

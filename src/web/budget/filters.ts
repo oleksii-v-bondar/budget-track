@@ -7,7 +7,7 @@ export const BUDGET_FILTERS = [
   { value: 'overspent', label: 'Overspent' },
   { value: 'underfunded', label: 'Underfunded' },
   { value: 'overfunded', label: 'Overfunded' },
-  { value: 'available', label: 'Money available' },
+  { value: 'available', label: 'Money Available' },
   { value: 'snoozed', label: 'Snoozed' },
 ] as const;
 

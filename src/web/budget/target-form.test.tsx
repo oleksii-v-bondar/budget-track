@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { BudgetMonthDto } from '../../shared/api/budget';
@@ -129,14 +129,20 @@ describe('describeTarget', () => {
   });
 });
 
-describe('the Target tab', () => {
-  async function openTarget(id: string, budget: BudgetMonthDto = sampleBudget(), routes: Parameters<typeof fakeApi>[0] = {}) {
+describe('the target form', () => {
+  /** Opens the category's details, then its target form (unless `edit` is false). */
+  async function openTarget(
+    id: string,
+    budget: BudgetMonthDto = sampleBudget(),
+    routes: Parameters<typeof fakeApi>[0] = {},
+    edit = true,
+  ) {
     const stack = undoStack();
     const server = fakeApi({ ...SIGNED_IN, ...stack.route, 'GET /api/budget/:month': { body: budget }, ...routes });
     renderApp('/budget?month=2026-11');
     await userEvent.click(await screen.findByTestId(`category-${id}`));
     const sheet = screen.getByRole('dialog');
-    await userEvent.click(within(sheet).getByRole('tab', { name: 'Target' }));
+    if (edit) await userEvent.click(within(sheet).getByRole('button', { name: /^(Edit|Create) Target$/ }));
     return { ...server, stack, sheet };
   }
   /** The form's labelled fields, in order. */
@@ -218,28 +224,21 @@ describe('the Target tab', () => {
     expect(await within(sheet).findByText('Enter at most 100 000 000 000,00.')).toBeInTheDocument();
   });
 
-  it('shows a target, and snoozes, edits or deletes it', async () => {
+  it('edits or deletes a target from its card', async () => {
     const { sheet, requests } = await openTarget('c-power', sampleBudget(), {
-      'POST /api/categories/:id/target/snooze': { body: {} },
       'PUT /api/categories/:id/target': { body: {} },
       'DELETE /api/categories/:id/target': { body: { id: 'c-power' } },
     });
-    expect(sheet).toHaveTextContent('250,00 zł every month by the last day (set aside), from September 2026');
-    expect(sheet).toHaveTextContent('Needed in November 2026: 250,00 zł');
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Snooze this month' }));
-    await userEvent.click(await screen.findByTestId('category-c-power'));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('tab', { name: 'Target' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Edit target' }));
-    const amount = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Amount' });
+    const amount = within(sheet).getByRole('textbox', { name: 'Amount' });
     expect(amount).toHaveValue('250');
     await userEvent.clear(amount);
     await userEvent.type(amount, '300');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save target' }));
-    await userEvent.click(await screen.findByTestId('category-c-power'));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('tab', { name: 'Target' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete target' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save target' }));
+    expect(await within(sheet).findByRole('region', { name: 'Target' })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Edit Target' }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Delete Target' }));
+    expect(await within(sheet).findByRole('region', { name: 'Target' })).toBeInTheDocument();
     expect(writes(requests)).toEqual([
-      { method: 'POST', path: '/api/categories/c-power/target/snooze', body: { month: '2026-11' } },
       {
         method: 'PUT',
         path: '/api/categories/c-power/target',
@@ -253,9 +252,12 @@ describe('the Target tab', () => {
     const budget = sampleBudget();
     const power = budget.groups[0]!.categories[1]!;
     power.target = { ...power.target!, snoozedMonth: '2026-11' };
-    const { sheet, requests } = await openTarget('c-power', budget, { 'DELETE /api/categories/:id/target/snooze': { body: {} } });
-    expect(sheet).toHaveTextContent('(snoozed)');
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Unsnooze' }));
-    expect(writes(requests)).toEqual([{ method: 'DELETE', path: '/api/categories/c-power/target/snooze', body: undefined }]);
+    const { requests } = await openTarget('c-power', budget, { 'DELETE /api/categories/:id/target/snooze': { body: {} } }, false);
+    const snooze = screen.getByRole('switch', { name: 'Snooze for this month' });
+    expect(snooze).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(snooze);
+    await waitFor(() =>
+      expect(writes(requests)).toEqual([{ method: 'DELETE', path: '/api/categories/c-power/target/snooze', body: undefined }]),
+    );
   });
 });

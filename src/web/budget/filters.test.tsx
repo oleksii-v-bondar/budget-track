@@ -125,27 +125,29 @@ describe('filterBudget', () => {
   });
 });
 
-describe('the filter menu', () => {
-  it('filters the budget from a sheet and says when nothing matches', async () => {
+describe('the Views sheet', () => {
+  it('filters the budget from a sheet, marks the view shown, and says when nothing matches', async () => {
     fakeApi({ ...SIGNED_IN, 'GET /api/budget/:month': { body: sampleBudget() } });
     renderApp('/budget?month=2026-11');
     const openMenu = async () => {
-      await userEvent.click(await screen.findByRole('button', { name: 'Filter categories' }));
-      return within(screen.getByRole('dialog', { name: 'Show' })).getByRole('group', { name: 'Show' });
+      await userEvent.click(await screen.findByRole('button', { name: 'Views' }));
+      return within(screen.getByRole('dialog', { name: 'Views' })).getByRole('group', { name: 'Views' });
     };
     let menu = await openMenu();
     expect(
       within(menu)
         .getAllByRole('button')
         .map((option) => option.textContent),
-    ).toEqual(['All', 'Overspent3', 'Underfunded1', 'Overfunded0', 'Money available3', 'Snoozed0']);
+    ).toEqual(['All', 'Underfunded', 'Overfunded', 'Money Available', 'Snoozed', 'Overspent']);
     expect(within(menu).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('view-dot')).toBeNull();
 
     await userEvent.click(within(menu).getByRole('button', { name: /^Underfunded/ }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Bills']);
     expect(screen.getByTestId('category-c-power')).toBeInTheDocument();
     expect(screen.queryByTestId('category-c-rent')).toBeNull();
+    expect(screen.getByTestId('view-dot')).toBeInTheDocument();
 
     menu = await openMenu();
     expect(within(menu).getByRole('button', { name: /^Underfunded/ })).toHaveAttribute('aria-pressed', 'true');
@@ -154,6 +156,6 @@ describe('the filter menu', () => {
     expect(screen.queryAllByRole('region')).toEqual([]);
 
     await userEvent.click(within(await openMenu()).getByRole('button', { name: 'All' }));
-    expect(screen.getByRole('button', { name: 'Hidden categories (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2 hidden categories' })).toBeInTheDocument();
   });
 });

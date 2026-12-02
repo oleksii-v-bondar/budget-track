@@ -106,7 +106,8 @@ describe('the month note', () => {
       },
     });
     renderApp('/budget?month=2026-11');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add a note for November 2026' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add a note for November 2026' }));
     const sheet = screen.getByRole('dialog', { name: 'Note for November 2026' });
     await userEvent.type(within(sheet).getByRole('textbox', { name: 'Note' }), 'Bonus arrives on the 20th');
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save note' }));
@@ -123,7 +124,8 @@ describe('the month note', () => {
   it('refuses a note over 2000 characters before sending it', async () => {
     const { requests } = fakeApi({ ...SIGNED_IN, 'GET /api/budget/:month': { body: sampleBudget() } });
     renderApp('/budget?month=2026-11');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add a note for November 2026' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Add a note for November 2026' }));
     const textbox = screen.getByRole('textbox', { name: 'Note' });
     await userEvent.click(textbox);
     await userEvent.paste('x'.repeat(2001));
