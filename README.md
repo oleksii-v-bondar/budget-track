@@ -22,8 +22,8 @@ installable phone web app, dark and laid out like YNAB's iOS app (tabs Home · P
   rate), grouped with totals; add, edit, close (with an adjustment), reopen and delete. Each account's register has
   its balances, rows by date, search, filters, bulk changes, reconcile, and revalue for foreign accounts.
 - **Reflect**: a month's spending breakdown by category, and income against spending over the last six months.
-- **Transactions**: Spending, Income or Transfer with a keypad, payee autocomplete (new payees and transfers), category
-  (or a new one, or a credit card payment), date, memo, flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction: Spending and the
+- **Transactions**: outflow/inflow with a keypad, payee autocomplete (new payees and transfers), category, date, memo,
+  flag, cleared, FX rate and splits. A date after today saves it as a one-time scheduled transaction: Spending and the
   registers list it under "Upcoming" (edit, enter now, skip, delete), and the server enters it on its date as a
   transaction to review, marked "Scheduled".
 - **Bank connections** (optional): PKO BP, Revolut and other Polish banks through Enable Banking; imported
