@@ -19,6 +19,7 @@ import { HomeScreen } from './home/home-screen';
 import { thisMonth } from './lib/format';
 import { authStatusQuery } from './lib/query';
 import { filtersFromSearch } from './register/filters';
+import { AgeOfMoneyScreen, BreakdownScreen, breakdownSearch, NetWorthScreen } from './reflect/reflect-details';
 import { ReflectScreen } from './reflect/reflect-screen';
 import { RegisterScreen } from './register/register-screen';
 import { SettingsScreen } from './settings/settings-screen';
@@ -175,6 +176,14 @@ const appRoutes = [
     component: SettingsScreen,
   }),
   createRoute({ getParentRoute: () => appLayout, path: 'reflect', component: ReflectScreen }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: 'reflect/breakdown',
+    validateSearch: breakdownSearch,
+    component: BreakdownScreen,
+  }),
+  createRoute({ getParentRoute: () => appLayout, path: 'reflect/net-worth', component: NetWorthScreen }),
+  createRoute({ getParentRoute: () => appLayout, path: 'reflect/age-of-money', component: AgeOfMoneyScreen }),
 ] as const;
 
 const routeTree = rootRoute.addChildren([

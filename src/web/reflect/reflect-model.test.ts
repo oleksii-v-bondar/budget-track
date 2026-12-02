@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { budgetCategory, budgetGroup, budgetMonth, rtaBreakdown, sampleBudget } from '../test/budget-fixtures';
-import { chartMonths, incomeVsSpending, spendingBreakdown, spendingByCategory } from './reflect-model';
+import type { ReportMonthDto } from '../../shared/api/reports';
+import { budgetCategory, budgetGroup, budgetMonth, sampleBudget } from '../test/budget-fixtures';
+import {
+  axisLabel,
+  chartMax,
+  incomeVsSpending,
+  percentOf,
+  reportSpending,
+  spendingBreakdown,
+  spendingByCategory,
+} from './reflect-model';
 
 const spent = (id: string, activity: number) => budgetCategory({ id, name: id, activity });
 
@@ -56,38 +65,49 @@ describe('spendingBreakdown', () => {
   });
 });
 
-describe('incomeVsSpending', () => {
-  const month = (m: string, income: number, activity: number) =>
-    budgetMonth({
-      month: m,
-      rta: rtaBreakdown(0, { income }),
-      groups: [budgetGroup({ id: 'g', name: 'G', categories: [spent(`x-${m}`, activity)] })],
-    });
+const report = (month: string, income: number, spending: [string, number][] = []): ReportMonthDto => ({
+  month,
+  income,
+  spending: spending.map(([name, amount]) => ({ categoryId: name, name, amount })),
+  assets: 0,
+  debts: 0,
+  ageOfMoney: null,
+});
 
-  it('shows the last six months, months without a view as 0', () => {
-    expect(chartMonths('2026-02')).toEqual(['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02']);
-    const { totals } = incomeVsSpending(chartMonths('2026-11'), [
-      month('2026-10', 500, -300),
-      month('2026-11', 100, -200),
+describe('reportSpending', () => {
+  it("adds the months' categories up, most first", () => {
+    const months = [report('2026-10', 0, [['Rent', 300], ['Food', 50]]), report('2026-11', 0, [['Food', 400]])];
+    expect(reportSpending(months)).toEqual([
+      { id: 'Food', name: 'Food', spent: 450 },
+      { id: 'Rent', name: 'Rent', spent: 300 },
     ]);
-    expect(totals).toEqual([
-      { month: '2026-06', income: 0, spending: 0 },
-      { month: '2026-07', income: 0, spending: 0 },
-      { month: '2026-08', income: 0, spending: 0 },
-      { month: '2026-09', income: 0, spending: 0 },
-      { month: '2026-10', income: 500, spending: 300 },
-      { month: '2026-11', income: 100, spending: 200 },
-    ]);
+    expect([percentOf(450, 750), percentOf(1, 750), percentOf(0, 0)]).toEqual(['60%', '< 1%', '0%']);
   });
+});
 
-  it('compares the averages of the months there are', () => {
-    const months = chartMonths('2026-11');
-    expect(incomeVsSpending(months, [month('2026-10', 500, -300), month('2026-11', 100, -200)]).summary).toBe(
-      'On average, you’re making more than you spend.',
-    );
-    expect(incomeVsSpending(months, [month('2026-10', 100, -300), month('2026-11', 300, -200)]).summary).toBe(
+describe('incomeVsSpending', () => {
+  it('leaves out the empty months before the budget started and compares the averages', () => {
+    const months = [report('2026-08', 0), report('2026-09', 500, [['Rent', 300]]), report('2026-10', 0), report('2026-11', 100)];
+    const { totals, summary } = incomeVsSpending(months, '2026-10');
+    expect(totals.map((m) => [m.month, m.income, m.spending])).toEqual([
+      ['2026-09', 500, 300],
+      ['2026-10', 0, 0],
+      ['2026-11', 100, 0],
+    ]);
+    expect(summary).toBe('On average, you’re making more than you spend.');
+    expect(incomeVsSpending([report('2026-11', 100, [['Rent', 300]])], '2026-11').summary).toBe(
       'On average, you’re spending more than you make.',
     );
-    expect(incomeVsSpending(months, []).summary).toBeNull();
+    expect(incomeVsSpending([report('2026-10', 0), report('2026-11', 0)], '2026-11')).toEqual({
+      totals: [{ month: '2026-11', income: 0, spending: 0 }],
+      summary: null,
+    });
+  });
+});
+
+describe('chart axis', () => {
+  it('rounds the top line up to a round amount', () => {
+    expect([chartMax([3_650_000, 100]), chartMax([25_000]), chartMax([])]).toEqual([3_700_000, 25_000, 100]);
+    expect([axisLabel(3_700_000), axisLabel(25_000), axisLabel(0)]).toEqual(['37K zł', '250 zł', '0K zł']);
   });
 });
