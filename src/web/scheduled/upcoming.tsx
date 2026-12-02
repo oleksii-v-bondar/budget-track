@@ -5,7 +5,8 @@ import { api, unwrap } from '../lib/api';
 import { useCommand } from '../lib/commands';
 import { formErrorsOf } from '../lib/form-errors';
 import { formatDate, formatMoney, formatShortDay } from '../lib/format';
-import { TransactionForm } from '../transactions/transaction-form';
+import { CategoryChip } from '../register/transaction-row';
+import { TransactionSheet } from '../transactions/transaction-sheet';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
 import { FormError } from '../ui/field';
@@ -90,8 +91,9 @@ function ScheduleDetails({ schedule, onEdit, onDone }: { schedule: ScheduledDto;
 }
 
 /**
- * "Upcoming (N)" above Spending and an account's register (`accountId`): the scheduled transactions, the next one
- * first, as grey rows; tapping one opens its sheet. Nothing shows while there are none (or they can't be read).
+ * "⌄ Upcoming" above Spending and an account's register (`accountId`): the scheduled transactions, the next one
+ * first, in greyed rows like the register's (payee and amount, the category chip, the next date); tapping one opens
+ * its sheet. Nothing shows while there are none (or they can't be read).
  */
 export function UpcomingSection({ accountId }: { accountId?: string }) {
   const scheduled = useQuery(scheduledQuery);
@@ -101,18 +103,19 @@ export function UpcomingSection({ accountId }: { accountId?: string }) {
   if (items.length === 0) return null;
   const close = () => setOpen(null);
   return (
-    <section aria-label="Upcoming" className="mb-2">
+    <section aria-label="Upcoming" className="mb-1">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2 px-4 pt-3 pb-2 text-left text-lg font-semibold"
+        className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[17px] font-semibold"
       >
-        Upcoming ({items.length})
-        <ChevronDownIcon className={cx('size-5 text-muted', !expanded && '-rotate-90')} />
+        <ChevronDownIcon className={cx('size-5 transition-transform', !expanded && '-rotate-90')} />
+        Upcoming{' '}
+        <span className="font-normal text-muted">{items.length}</span>
       </button>
       {expanded && (
-        <ul className="divide-y divide-line bg-surface">
+        <ul className="divide-y divide-line border-y border-line bg-surface/70">
           {items.map((s) => {
             const category = categoryOf(s);
             return (
@@ -120,22 +123,23 @@ export function UpcomingSection({ accountId }: { accountId?: string }) {
                 <button
                   type="button"
                   onClick={() => setOpen({ schedule: s, editing: false })}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left text-muted hover:bg-white/5"
+                  className="flex w-full flex-col gap-1.5 py-3 pr-4 pl-5 text-left text-gray-300 hover:bg-white/5"
                 >
-                  <CalendarIcon className="size-5 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-baseline gap-2">
-                      <span className="shrink-0 text-sm">{formatShortDay(s.nextDate)}</span>
-                      <span className="truncate text-[17px] font-semibold">{payeeOf(s)}</span>
-                    </span>
-                    {category && (
-                      <span className="mt-1.5 inline-block max-w-full truncate rounded-lg bg-raised px-2.5 py-1 text-[15px]">
-                        {category}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{payeeOf(s)}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className={cx('text-[17px] font-semibold whitespace-nowrap tabular-nums', s.amount > 0 && 'text-lime')}>
+                        {formatMoney(s.amount, s.currency)}
                       </span>
-                    )}
+                      <CalendarIcon className="size-[18px] text-muted" />
+                    </span>
                   </span>
-                  <span className="shrink-0 text-[17px] font-semibold whitespace-nowrap tabular-nums">
-                    {formatMoney(s.amount, s.currency)}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex min-w-0 flex-1">{category && <CategoryChip>{category}</CategoryChip>}</span>
+                    <span className="shrink-0 truncate text-[15px] text-muted">
+                      {formatShortDay(s.nextDate)}
+                      {accountId === undefined && ` · ${s.accountName}`}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -143,18 +147,12 @@ export function UpcomingSection({ accountId }: { accountId?: string }) {
           })}
         </ul>
       )}
-      <Sheet
-        open={open !== null}
-        onClose={close}
-        title={open?.editing ? 'Edit scheduled transaction' : 'Scheduled transaction'}
-      >
-        {open &&
-          (open.editing ? (
-            <TransactionForm schedule={open.schedule} onDone={close} />
-          ) : (
-            <ScheduleDetails schedule={open.schedule} onEdit={() => setOpen({ ...open, editing: true })} onDone={close} />
-          ))}
+      <Sheet open={open !== null && !open.editing} onClose={close} title="Scheduled transaction">
+        {open && !open.editing && (
+          <ScheduleDetails schedule={open.schedule} onEdit={() => setOpen({ ...open, editing: true })} onDone={close} />
+        )}
       </Sheet>
+      <TransactionSheet schedule={open?.editing ? open.schedule : null} onClose={close} />
     </section>
   );
 }

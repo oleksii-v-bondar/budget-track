@@ -90,7 +90,7 @@ test('sign in, add an account and a category, assign, spend, and undo', async ({
 
   // 6. Spending lists it; the account's register shows it, and the new working balance.
   await tab('Spending').click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Lidl' })).toContainText(/Groceries.*-25,50\szł.*Checking/);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Lidl' })).toContainText(/-25,50\szł.*Groceries.*Checking/);
   await tab('Accounts').click();
   await page.getByRole('link', { name: /^Checking/ }).click();
   const balances = page.getByRole('region', { name: 'Balances' });

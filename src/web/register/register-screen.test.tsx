@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ScheduledDto } from '../../shared/api/scheduled';
@@ -57,14 +57,16 @@ describe('register', () => {
     const day = screen.getByRole('region', { name: 'November 20, 2026' });
     expect(within(day).getByRole('heading', { name: 'November 20, 2026' })).toBeInTheDocument();
     const [first, second] = within(day).getAllByRole('listitem');
-    expect(first).toHaveTextContent('LidlGroceriesweekly-25,00 zł');
+    expect(first).toHaveTextContent('Lidl-25,00 złGroceriesweekly');
     expect(within(first!).getByRole('img', { name: 'Red flag' })).toBeInTheDocument();
     expect(within(first!).getByRole('img', { name: 'Uncleared' })).toBeInTheDocument();
-    expect(second).toHaveTextContent('EmployerReady to Assign5 000,00 zł');
+    expect(second).toHaveTextContent('Employer5 000,00 złReady to Assign');
     expect(within(second!).getByRole('img', { name: 'Reconciled' })).toBeInTheDocument();
     const earlier = screen.getByRole('region', { name: 'November 18, 2026' });
-    expect(within(earlier).getByRole('listitem')).toHaveTextContent('KioskCategory Needed');
-    expect(within(earlier).getByRole('img', { name: 'Unapproved' })).toBeInTheDocument();
+    expect(within(earlier).getByRole('listitem')).toHaveTextContent('Kiosk-10,00 złCategory Needed');
+    // A yellow edge for the missing category (it also waits for approval); none on approved rows.
+    expect(within(earlier).getByRole('img', { name: 'Unapproved' })).toHaveAttribute('data-edge', 'category');
+    expect(within(day).queryByRole('img', { name: 'Unapproved' })).toBeNull();
     expect(within(earlier).getByRole('img', { name: 'Cleared' })).toBeInTheDocument();
   });
 
@@ -91,12 +93,12 @@ describe('register', () => {
     renderApp('/transactions');
     expect(await screen.findByRole('heading', { name: 'Spending' })).toBeInTheDocument();
     const kioskRow = (await screen.findByText('Kiosk')).closest('li')!;
-    expect(kioskRow).toHaveTextContent('KioskCategory Needed-10,00 złChecking');
+    expect(kioskRow).toHaveTextContent('Kiosk-10,00 złCategory NeededChecking');
     expect(screen.getByText('House')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Balances' })).toBeNull();
   });
 
-  it('offers to review new transactions, approving one or all of them', async () => {
+  it('offers to review new transactions; their list approves one or all of them', async () => {
     const tennis = transaction(checking, 'tennis', { payeeName: 'Legia Tenis', amount: -9_900, approved: false });
     const { requests } = fakeApi({
       ...registerRoutes({ first: registerPage([kiosk, tennis]) }),
@@ -106,10 +108,11 @@ describe('register', () => {
     const { history } = renderApp('/transactions');
     const user = userEvent.setup();
     expect(await screen.findByText('New transactions')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Review' }));
-    await waitFor(() => expect(history.location.search).toBe('?unapproved=true'));
+    expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/review');
+    // The review's list view.
+    await act(() => history.push('/transactions?unapproved=true'));
     await waitFor(() => expect(registerPaths(requests).at(-1)).toBe('/api/transactions?unapproved=true'));
-    expect(screen.getByText('2 to review')).toBeInTheDocument();
+    expect(await screen.findByText('2 to review')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /^Approve Legia Tenis -99,00\szł$/ }));
@@ -153,11 +156,16 @@ describe('register', () => {
       'GET /api/payees': { body: { payees: [] } },
     });
     renderApp('/transactions');
-    const row = (await screen.findByText('Żabka')).closest('li')!;
-    expect(within(row).getByText('Pending')).toBeInTheDocument();
-    expect(within(screen.getByText('Lidl').closest('li')!).queryByText('Pending')).toBeNull();
+    const pending = await screen.findByRole('region', { name: 'Pending' });
+    const row = within(pending).getByText('Żabka').closest('li')!;
+    expect(within(row).getByRole('img', { name: 'Pending' })).toBeInTheDocument();
+    expect(within(pending).queryByText('Lidl')).toBeNull();
+    expect(within(screen.getByText('Lidl').closest('li')!).queryByRole('img', { name: 'Pending' })).toBeNull();
+    await userEvent.click(within(pending).getByRole('button', { name: 'Pending' }));
+    expect(within(pending).queryByText('Żabka')).toBeNull();
+    await userEvent.click(within(pending).getByRole('button', { name: 'Pending' }));
 
-    await userEvent.click(within(row).getByRole('button'));
+    await userEvent.click(within(screen.getByText('Żabka').closest('li')!).getByRole('button'));
     const sheet = screen.getByRole('dialog', { name: 'Edit transaction' });
     expect(within(sheet).getByText('Pending at the bank')).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Approve' })).toBeEnabled();
@@ -181,7 +189,7 @@ describe('register', () => {
 
     await userEvent.click(within(row).getByRole('button'));
     const sheet = screen.getByRole('dialog', { name: 'Edit transaction' });
-    expect(within(sheet).getByRole('button', { name: 'Amount' })).toHaveTextContent('-11,25 zł');
+    expect(within(sheet).getByRole('button', { name: 'Amount' })).toHaveTextContent('11,25 zł');
     expect(within(sheet).getByText('+ 3,75 zł Revolut round-up (same category)')).toBeInTheDocument();
   });
 
@@ -292,8 +300,8 @@ describe('register search and filters', () => {
     });
     renderApp(`/accounts/${checking.id}`);
     const upcoming = await screen.findByRole('region', { name: 'Upcoming' });
-    expect(within(upcoming).getByRole('button', { name: 'Upcoming (1)' })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(upcoming).getByRole('listitem')).toHaveTextContent('Fri, 4 DecLandlordRent-2 500,00 zł');
+    expect(within(upcoming).getByRole('button', { name: 'Upcoming 1' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(upcoming).getByRole('listitem')).toHaveTextContent('Landlord-2 500,00 złRentFri, 4 Dec');
     expect(within(screen.getByRole('region', { name: 'November 20, 2026' })).getAllByText('Scheduled')).toHaveLength(1);
 
     await userEvent.click(within(upcoming).getByRole('button', { name: /Landlord/ }));

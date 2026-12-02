@@ -20,6 +20,7 @@ export function NewTransactionScreen() {
       <ScreenHeader title="New transaction" left={<BackLink to="/home" label="Home" />} />
       <div className="px-4 py-2">
         <TransactionForm
+          page
           prefill={prefill}
           onDone={(accountId) => void navigate({ to: '/accounts/$accountId', params: { accountId } })}
         />

@@ -65,7 +65,8 @@ describe('new transaction', () => {
     const user = userEvent.setup();
     await screen.findByRole('heading', { name: 'New transaction' });
     await typeAmount(user, '25,5');
-    expect(screen.getByRole('button', { name: 'Amount' })).toHaveTextContent('-25,50 zł');
+    expect(screen.getByRole('button', { name: 'Amount' })).toHaveTextContent('25,50 zł');
+    expect(screen.getByLabelText('Type')).toHaveValue('spending');
     await user.type(screen.getByRole('combobox', { name: 'Payee' }), 'Żabka');
     await user.click(screen.getByRole('option', { name: 'Create "Żabka"' }));
     await user.click(screen.getByRole('button', { name: 'Category: Uncategorized' }));
@@ -73,7 +74,7 @@ describe('new transaction', () => {
     expect(option).toHaveTextContent('120,00 zł');
     await user.click(option);
     await user.type(screen.getByLabelText('Memo'), 'snacks');
-    await user.click(screen.getByRole('radio', { name: 'Blue flag' }));
+    await user.selectOptions(screen.getByLabelText('Flag'), 'Blue');
     await user.click(screen.getByRole('button', { name: 'Add transaction' }));
     await waitFor(() => expect(history.location.pathname).toBe(`/accounts/${checking.id}`));
     expect(posted(requests)).toEqual([
@@ -118,7 +119,7 @@ describe('new transaction', () => {
     expect(options).toEqual(['Transfer : Savings', 'Transfer : House', 'Transfer : Euro', 'Create "Transfer"']);
     await user.click(screen.getByRole('option', { name: 'Transfer : Savings' }));
     // Choosing a transfer payee switches the sheet to "This is a transfer".
-    expect(screen.getByRole('switch', { name: 'This is a transfer' })).toBeChecked();
+    expect(screen.getByLabelText('Type')).toHaveValue('transfer');
     expect(screen.getByLabelText('To account')).toHaveValue(savings.id);
     expect(screen.getByText('A transfer between two budget accounts takes no category.')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('To account'), 'House');
@@ -155,7 +156,7 @@ describe('new transaction', () => {
     renderApp(`/transactions/new?accountId=${euro.id}`);
     const user = userEvent.setup();
     await typeAmount(user, '10');
-    expect(screen.getByRole('button', { name: 'Amount' })).toHaveTextContent('-10,00 EUR');
+    expect(screen.getByRole('button', { name: 'Amount' })).toHaveTextContent('10,00 EUR');
     const rate = screen.getByLabelText('Exchange rate (PLN per EUR)');
     await waitFor(() => expect(rate).toHaveAttribute('placeholder', '4,30'));
     expect(rate).toHaveAccessibleDescription('Left empty: the NBP rate of 21.11.2026, 4,30. = -43,00\u00a0zł');
@@ -208,8 +209,8 @@ describe('editing from the register', () => {
     const { user, sheet, requests } = await openSaved({
       [`PATCH /api/transactions/${saved.id}`]: () => (++calls === 1 ? json(refused, 409) : { body: saved }),
     });
-    expect(within(sheet).getByRole('button', { name: 'Amount' })).toHaveTextContent('-20,00 zł');
-    expect(within(sheet).getByRole('checkbox', { name: /Cleared \(reconciled\)/ })).toBeChecked();
+    expect(within(sheet).getByRole('button', { name: 'Amount' })).toHaveTextContent('20,00 zł');
+    expect(within(sheet).getByRole('switch', { name: 'Cleared (reconciled)' })).toBeChecked();
     await user.click(within(sheet).getByRole('button', { name: 'Amount' }));
     await typeAmount(user, '21');
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
@@ -238,9 +239,9 @@ describe('editing from the register', () => {
       { [`PATCH /api/transactions/${saved.id}`]: { body: { ...imported, linkedTo: idFor('txn:savings-side') } } },
       imported,
     );
-    const toggle = within(sheet).getByRole('switch', { name: 'This is a transfer' });
-    expect(toggle).not.toBeChecked();
-    await user.click(toggle);
+    const type = within(sheet).getByLabelText('Type');
+    expect(type).toHaveValue('spending');
+    await user.selectOptions(type, 'Transfer');
     expect(within(sheet).queryByRole('combobox', { name: 'Payee' })).toBeNull();
     const picker = within(sheet).getByLabelText('To account');
     expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -259,10 +260,10 @@ describe('editing from the register', () => {
     expect(within(sheet).getByLabelText('Amount in EUR (received)')).toHaveAccessibleDescription(
       'Leave it empty to take the amount of the matching transaction there.',
     );
-    // Switched off, it is the transaction it was, with its payee.
-    await user.click(toggle);
+    // Back to Spending, it is the transaction it was, with its payee.
+    await user.selectOptions(type, 'Spending');
     expect(within(sheet).getByRole('combobox', { name: 'Payee' })).toHaveValue('Lidl');
-    await user.click(toggle);
+    await user.selectOptions(type, 'Transfer');
     await user.selectOptions(within(sheet).getByLabelText('To account'), 'Savings');
     expect(within(sheet).queryByRole('button', { name: /^Category/ })).toBeNull();
     await user.click(within(sheet).getByRole('button', { name: 'Approve' }));
@@ -274,7 +275,7 @@ describe('editing from the register', () => {
 
   it('says to add the other account first when there is none', async () => {
     const { user, sheet } = await openSaved({ 'GET /api/accounts': { body: { accounts: [checking] } } });
-    await user.click(within(sheet).getByRole('switch', { name: 'This is a transfer' }));
+    await user.selectOptions(within(sheet).getByLabelText('Type'), 'Transfer');
     const picker = within(sheet).getByLabelText('To account');
     expect(picker).toBeDisabled();
     expect(picker).toHaveAccessibleDescription('You have no other open account: add it in Accounts first.');
@@ -311,7 +312,8 @@ describe('splits', () => {
     renderApp(`/transactions/new?accountId=${checking.id}`);
     const user = userEvent.setup();
     await typeAmount(user, '100');
-    await user.click(screen.getByRole('button', { name: 'Split' }));
+    await user.click(screen.getByRole('button', { name: 'Category: Uncategorized' }));
+    await user.click(screen.getByRole('button', { name: 'Split Between Categories' }));
     expect(screen.getByLabelText('Line 1 amount')).toHaveValue('100');
     await user.clear(screen.getByLabelText('Line 1 amount'));
     await user.type(screen.getByLabelText('Line 1 amount'), '70');
