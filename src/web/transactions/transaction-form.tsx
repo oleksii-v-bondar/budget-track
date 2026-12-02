@@ -560,7 +560,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
                   </RowSelect>
                 </>
               ) : (
-                <Row icon={<PayeeIcon className="size-6" />}>
+                <Row icon={<PayeeIcon className="size-6" />} trailing={<Chevron />}>
                   <PayeeField
                     label="Payee"
                     variant="row"
