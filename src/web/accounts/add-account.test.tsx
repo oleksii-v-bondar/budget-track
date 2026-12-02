@@ -34,7 +34,7 @@ describe('add-account wizard', () => {
     expect(within(sheet).getByLabelText('Currency')).toHaveValue('PLN');
     await user.click(within(sheet).getByRole('button', { name: 'Continue' }));
     await user.type(within(sheet).getByLabelText('Balance'), '1234,56');
-    expect(within(sheet).getByLabelText('Date')).toHaveValue('21.11.2026');
+    expect(within(sheet).getByLabelText('Date')).toHaveValue('2026-11-21');
     expect(within(sheet).queryByLabelText(/Exchange rate/)).toBeNull();
     await user.click(within(sheet).getByRole('button', { name: 'Add account' }));
     await waitFor(() => expect(history.location.pathname).toBe(`/accounts/${created.id}`));

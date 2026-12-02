@@ -10,7 +10,7 @@ import { formatRate, fxRateQuery } from '../lib/fx';
 import { todayIso } from '../lib/today';
 import { AmountField } from '../ui/amount-field';
 import { Button } from '../ui/button';
-import { FormError, TextField } from '../ui/field';
+import { DateField, FormError, TextField } from '../ui/field';
 import { ChevronRightIcon } from '../ui/icons';
 import { ACCOUNT_TYPE_LABELS, isForeign } from './account-groups';
 import {
@@ -172,15 +172,7 @@ export function AddAccountForm({ onDone }: { onDone: (account: AccountDto) => vo
             error={errors.startingBalance}
             hint={isDebt(type) ? 'What you owe today, as a positive amount.' : 'What the account holds today.'}
           />
-          <TextField
-            label="Date"
-            value={values.date}
-            onChange={(e) => set({ date: e.target.value })}
-            error={errors.startingDate}
-            hint="dd.mm.yyyy"
-            inputMode="numeric"
-            autoComplete="off"
-          />
+          <DateField label="Date" value={values.date} onChange={(date) => set({ date })} error={errors.startingDate} />
           {foreign && (
             <TextField
               label={`Exchange rate (PLN per ${values.currency.trim().toUpperCase()})`}

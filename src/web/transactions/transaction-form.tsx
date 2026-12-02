@@ -26,7 +26,7 @@ import { AmountField, readAmount } from '../ui/amount-field';
 import { AmountKeypad } from '../ui/amount-keypad';
 import { Button } from '../ui/button';
 import { cx } from '../ui/cx';
-import { Checkbox, FormError, SegmentedControl, SelectField, TextField } from '../ui/field';
+import { Checkbox, DateField, FormError, SegmentedControl, SelectField, TextField } from '../ui/field';
 import { FlagIcon, LockIcon, TransferIcon } from '../ui/icons';
 import { LoadError, Loading } from '../ui/load-state';
 import { useToast } from '../ui/toast';
@@ -303,7 +303,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
     set({ lines: [first, newLine()] });
   };
   const dateHint =
-    !transaction && isoDate !== null && isoDate > today ? 'A future date saves it as a scheduled transaction.' : 'dd.mm.yyyy';
+    !transaction && isoDate !== null && isoDate > today ? 'A future date saves it as a scheduled transaction.' : undefined;
 
   const transferAmount = needsTransferAmount(account, target) ? readAmount(values.transferAmount) : null;
   const effective =
@@ -476,15 +476,7 @@ function TransactionFormBody({ transaction, scheduled, initial, context, groups,
                 )}
               </div>
             )}
-            <TextField
-              label="Date"
-              value={values.date}
-              onChange={(event) => set({ date: event.target.value })}
-              error={errors.date}
-              hint={dateHint}
-              inputMode="numeric"
-              autoComplete="off"
-            />
+            <DateField label="Date" value={values.date} onChange={(date) => set({ date })} error={errors.date} hint={dateHint} />
             {rateCode !== null && (
               <TextField
                 label={`Exchange rate (PLN per ${rateCode})`}

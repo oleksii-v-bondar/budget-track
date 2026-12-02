@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AmountField, readAmount } from './amount-field';
 import { Button } from './button';
-import { Checkbox, FormError, SegmentedControl, SelectField, TextAreaField, TextField } from './field';
+import { Checkbox, DateField, FormError, SegmentedControl, SelectField, TextAreaField, TextField } from './field';
 import { Pill } from './pill';
 import { Tabs } from './tabs';
 
@@ -114,6 +114,22 @@ describe('select, text area and amount fields', () => {
     expect(readAmount('400+120,5')).toEqual({ ok: true, value: 52050 });
     expect(readAmount(' ')).toEqual({ ok: false, error: 'Enter an amount.' });
     expect(readAmount('200000000000')).toEqual({ ok: false, error: 'Amounts can be at most 100\u00a0000\u00a0000\u00a0000,00.' });
+  });
+});
+
+describe('DateField', () => {
+  it('is a native date picker that keeps the form value as dd.mm.yyyy', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<DateField label="Date" value="05.12.2026" onChange={onChange} />);
+    const input = screen.getByLabelText('Date');
+    expect(input).toHaveAttribute('type', 'date');
+    expect(input).toHaveValue('2026-12-05');
+    fireEvent.change(input, { target: { value: '2026-12-24' } });
+    expect(onChange).toHaveBeenLastCalledWith('24.12.2026');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith('');
+    rerender(<DateField label="Date" value="not a date" onChange={onChange} />);
+    expect(screen.getByLabelText('Date')).toHaveValue('');
   });
 });
 

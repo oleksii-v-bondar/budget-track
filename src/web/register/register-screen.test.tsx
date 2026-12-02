@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ScheduledDto } from '../../shared/api/scheduled';
@@ -234,15 +234,15 @@ describe('register search and filters', () => {
     await user.click(screen.getByRole('button', { name: 'Filters (1)' }));
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
     expect(within(sheet).getByLabelText('Flag')).toHaveValue('red');
-    await user.type(within(sheet).getByLabelText('From'), '01.11.2026');
-    await user.type(within(sheet).getByLabelText('To'), '31.10.2026');
+    fireEvent.change(within(sheet).getByLabelText('From'), { target: { value: '2026-11-01' } });
+    fireEvent.change(within(sheet).getByLabelText('To'), { target: { value: '2026-10-31' } });
     await user.type(within(sheet).getByLabelText('Amount from'), '-100');
     await user.selectOptions(within(sheet).getByLabelText('Category'), 'Groceries');
     await user.selectOptions(within(sheet).getByLabelText('Payee'), 'Lidl');
     await user.click(within(sheet).getByLabelText('Only unapproved'));
     await user.click(within(sheet).getByRole('button', { name: 'Show transactions' }));
     expect(within(sheet).getByLabelText('To')).toHaveAccessibleDescription('The end date must not be before the start date.');
-    await user.clear(within(sheet).getByLabelText('To'));
+    fireEvent.change(within(sheet).getByLabelText('To'), { target: { value: '' } });
     await user.click(within(sheet).getByRole('button', { name: 'Show transactions' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 

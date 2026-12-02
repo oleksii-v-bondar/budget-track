@@ -7,7 +7,7 @@ import { formatDate, parseDate } from '../lib/format';
 import { choosablePayees, RTA_LABEL, systemCategory, usableGroups } from '../transactions/lookups';
 import { AmountField, readAmount } from '../ui/amount-field';
 import { Button } from '../ui/button';
-import { Checkbox, SelectField, TextField } from '../ui/field';
+import { Checkbox, DateField, SelectField } from '../ui/field';
 import type { RegisterFilters } from './filters';
 
 interface Values {
@@ -88,8 +88,8 @@ export function FilterForm({
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="From" value={values.from} onChange={(e) => set({ from: e.target.value })} error={errors.from} hint="dd.mm.yyyy" inputMode="numeric" />
-        <TextField label="To" value={values.to} onChange={(e) => set({ to: e.target.value })} error={errors.to} hint="dd.mm.yyyy" inputMode="numeric" />
+        <DateField label="From" value={values.from} onChange={(from) => set({ from })} error={errors.from} />
+        <DateField label="To" value={values.to} onChange={(to) => set({ to })} error={errors.to} />
         <AmountField label="Amount from" value={values.minAmount} onChange={(minAmount) => set({ minAmount })} error={errors.minAmount} />
         <AmountField label="Amount to" value={values.maxAmount} onChange={(maxAmount) => set({ maxAmount })} error={errors.maxAmount} />
       </div>

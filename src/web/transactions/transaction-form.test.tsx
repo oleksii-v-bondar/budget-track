@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BudgetMonthDto } from '../../shared/api/budget';
@@ -385,8 +385,7 @@ describe('a future date', () => {
     const { history } = renderApp(`/transactions/new?accountId=${checking.id}`);
     const user = userEvent.setup();
     await typeAmount(user, '20');
-    await user.clear(screen.getByLabelText('Date'));
-    await user.type(screen.getByLabelText('Date'), '01.12.2026');
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-01' } });
     expect(screen.getByLabelText('Date')).toHaveAccessibleDescription('A future date saves it as a scheduled transaction.');
     expect(screen.queryByLabelText('Repeat')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Add transaction' }));

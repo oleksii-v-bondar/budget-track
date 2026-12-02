@@ -5,6 +5,7 @@ import {
   type TextareaHTMLAttributes,
   useId,
 } from 'react';
+import { formatDate, parseDate } from '../lib/format';
 import { cx } from './cx';
 
 /** What every labelled control takes besides its own attributes. */
@@ -18,6 +19,12 @@ interface FieldProps {
 export type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & FieldProps;
 export type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & FieldProps;
 export type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps;
+export type DateFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> &
+  FieldProps & {
+    /** The date as the forms keep it, dd.mm.yyyy ('' when empty). */
+    value: string;
+    onChange: (value: string) => void;
+  };
 
 const controlClass = (error: string | null | undefined) =>
   cx(
@@ -67,6 +74,21 @@ export function SelectField({ label, error, hint, className, id, children, ...pr
     <select {...control} {...props}>
       {children}
     </select>,
+  );
+}
+
+/** A labelled native date input (the phone's own date picker); the forms keep the value as dd.mm.yyyy. */
+export function DateField({ label, error, hint, className, id, value, onChange, ...props }: DateFieldProps) {
+  const { control, frame } = useField({ label, error, hint }, id, className);
+  return frame(
+    <input
+      {...control}
+      {...props}
+      type="date"
+      value={parseDate(value) ?? ''}
+      onChange={(event) => onChange(event.target.value ? formatDate(event.target.value) : '')}
+      className={cx(control.className, 'w-full appearance-none [color-scheme:dark]')}
+    />,
   );
 }
 

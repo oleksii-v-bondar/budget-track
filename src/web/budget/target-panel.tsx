@@ -7,7 +7,7 @@ import { type FormErrors, formErrorsOf } from '../lib/form-errors';
 import { formatMoney, formatMonth } from '../lib/format';
 import { AmountField } from '../ui/amount-field';
 import { Button } from '../ui/button';
-import { FormError, SegmentedControl, SelectField, TextField } from '../ui/field';
+import { DateField, FormError, SegmentedControl, SelectField, TextField } from '../ui/field';
 import {
   type CustomRepeat,
   describeTarget,
@@ -68,15 +68,7 @@ function TargetEditor({ view, category, onDone }: TargetPanelProps) {
   const months = monthRange(view.firstMonth, view.lastMonth);
   if (!months.includes(form.startMonth)) months.unshift(form.startMonth);
   const dateField = (label: string, hint?: string) => (
-    <TextField
-      label={label}
-      placeholder="dd.mm.yyyy"
-      autoComplete="off"
-      value={form.dueDate}
-      onChange={(event) => set({ dueDate: event.target.value })}
-      hint={hint}
-      error={errors.fields.dueDate}
-    />
+    <DateField label={label} value={form.dueDate} onChange={(dueDate) => set({ dueDate })} hint={hint} error={errors.fields.dueDate} />
   );
   const amountField = (label: string) => (
     <AmountField label={label} value={form.amount} onChange={(amount) => set({ amount })} error={errors.fields.amount} />
