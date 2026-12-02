@@ -234,6 +234,7 @@ export function AgeOfMoneyChart({ months, current }: { months: ReportMonthDto[];
       bottomLabel="0"
       current={months.findIndex((m) => m.month === current)}
       currentClassName="border-lime"
+      currentPointClassName="bg-lime"
       line
       barClassName="w-2/3 max-w-20 rounded-t-none"
     />

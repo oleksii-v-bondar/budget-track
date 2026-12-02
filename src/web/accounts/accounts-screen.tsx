@@ -19,7 +19,7 @@ export function Monogram({ name, className }: { name: string; className?: string
     <span
       aria-hidden="true"
       className={cx(
-        'flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-xl font-bold text-page',
+        'flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-page',
         className,
       )}
     >
@@ -74,7 +74,7 @@ function AccountList({ accounts, label }: { accounts: AccountDto[]; label: strin
         <li
           key={account.id}
           // The divider starts after the initial, as in an iOS list.
-          className={cx('relative', i > 0 && 'before:absolute before:top-0 before:right-8 before:left-22 before:h-px before:bg-line')}
+          className={cx('relative', i > 0 && 'before:absolute before:top-0 before:right-8 before:left-20 before:h-px before:bg-line')}
         >
           <AccountRow account={account} />
         </li>

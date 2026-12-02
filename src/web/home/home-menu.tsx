@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSignOut } from '../auth/auth-api';
 import { useOnline } from '../lib/online';
-import { ROUND_BUTTON } from '../shell/screen-header';
 import { MoreIcon, SettingsIcon } from '../ui/icons';
 import { LogOutIcon } from './icons';
 
@@ -39,7 +38,8 @@ export function HomeMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={ROUND_BUTTON}
+        // Glass over the gradient.
+        className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-white/20"
       >
         <MoreIcon />
       </button>

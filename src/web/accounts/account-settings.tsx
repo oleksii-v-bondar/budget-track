@@ -49,7 +49,10 @@ export function accountChanges(account: AccountDto, values: Values): UpdateAccou
 type Confirm = 'close' | 'delete' | null;
 
 /** Category Details' wide dark pills: Close, Reopen and Delete. */
-const WIDE = cx(SHEET_BUTTON, 'ring-0');
+const WIDE = cx(
+  SHEET_BUTTON,
+  'flex w-full items-center justify-center rounded-full bg-raised font-semibold hover:bg-white/10',
+);
 
 /**
  * Spec §10 "Accounts": edit the name, note and a credit account's minimum payment; close (only at a zero balance, otherwise after
@@ -119,11 +122,11 @@ export function AccountSettings({ account, onDone, onDeleted }: { account: Accou
         <FormError message={formErrorsOf(actionError, ['fxRate']).form} />
         {account.closed ? (
           <Button
-            variant="secondary"
+            variant="ghost"
             mutating
             busy={reopen.isPending}
             block
-            className={cx(WIDE, 'text-brand')}
+            className={cx(WIDE, 'hover:bg-white/10')}
             onClick={() => reopen.mutate(undefined, { onSuccess: onDone })}
           >
             Reopen account
@@ -173,9 +176,9 @@ export function AccountSettings({ account, onDone, onDeleted }: { account: Accou
             </div>
           )
         ) : (
-          <Button variant="secondary" block className={cx(WIDE, 'text-brand')} onClick={() => setConfirm('close')}>
+          <button type="button" className={cx(WIDE, 'text-brand')} onClick={() => setConfirm('close')}>
             Close account
-          </Button>
+          </button>
         )}
         {confirm === 'delete' ? (
           <div className={FIELD_CARD}>
@@ -194,9 +197,9 @@ export function AccountSettings({ account, onDone, onDeleted }: { account: Accou
             </Button>
           </div>
         ) : (
-          <Button variant="secondary" block className={cx(WIDE, 'text-red-400')} onClick={() => setConfirm('delete')}>
+          <button type="button" className={cx(WIDE, 'text-red-400')} onClick={() => setConfirm('delete')}>
             Delete account
-          </Button>
+          </button>
         )}
       </section>
     </div>

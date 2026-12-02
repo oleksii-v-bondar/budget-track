@@ -46,7 +46,10 @@ export interface ReportMonthDto {
 }
 
 export interface ReportsDto {
-  /** The budget's start month ("Started Plan"). */
+  /**
+   * The month the plan started ("Started Plan"): its configured start, so history imported from before it shows as
+   * such. Net Worth and Age of Money chart the months from here.
+   */
   startMonth: string;
   /** Today's month in the budget's time zone. */
   currentMonth: string;

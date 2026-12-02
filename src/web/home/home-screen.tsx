@@ -55,17 +55,18 @@ function TopBar() {
 
 /** A small indigo pill that does the row's job ([Review], [Cover], [Assign]). */
 const ACTION =
-  'inline-flex h-10 shrink-0 items-center rounded-full bg-brand-light px-5 text-[17px] font-semibold text-brand hover:bg-brand-light/70';
+  'inline-flex h-9 shrink-0 items-center rounded-full bg-brand-light px-3.5 text-base font-semibold text-brand hover:bg-brand-light/70';
 
-const COUNT = 'flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[17px] font-semibold tabular-nums';
+const COUNT =
+  'flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-2 font-semibold whitespace-nowrap tabular-nums';
 
 const RTA_PILL = { green: 'bg-lime-dark text-white', red: 'bg-red-900 text-red-100', grey: 'bg-zero text-white' };
 
 function WelcomeRow({ badge, label, action }: { badge: ReactNode; label: string; action: ReactNode }) {
   return (
-    <li className="flex min-h-14 items-center gap-3 rounded-2xl bg-white/5 py-2 pr-2 pl-3">
+    <li className="flex min-h-13 items-center gap-2 rounded-2xl bg-white/5 py-2 pr-2 pl-3">
       {badge}
-      <span className="min-w-0 flex-1 text-[17px]">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-base">{label}</span>
       {action}
     </li>
   );
@@ -75,16 +76,18 @@ function WelcomeRow({ badge, label, action }: { badge: ReactNode; label: string;
 function WelcomeCard({ review, overspent, rta }: { review: number; overspent: number; rta: number }) {
   const todo = review > 0 || overspent > 0 || rta !== 0;
   return (
-    <section aria-labelledby="welcome-title" className="mx-4 rounded-3xl bg-page/75 p-4 ring-1 ring-white/5 backdrop-blur">
-      <h2 id="welcome-title" className="px-2 pt-1 text-xl font-semibold">
+    <section aria-labelledby="welcome-title" className="mx-4 rounded-3xl bg-page/75 p-2.5 ring-1 ring-white/5 backdrop-blur">
+      <h2 id="welcome-title" className="px-3 pt-3 text-xl font-semibold">
         Welcome home
       </h2>
-      <p className="px-2 pt-1 text-[17px] text-gray-300">{todo ? 'Just a few things to do' : 'You’re all caught up.'}</p>
+      <p className="px-3 pt-1 pb-1.5 text-[17px] text-gray-300">
+        {todo ? 'Just a few things to do' : 'You’re all caught up.'}
+      </p>
       {todo && (
-        <ul className="mt-4 flex flex-col gap-2.5">
+        <ul className="mt-3 flex flex-col gap-2">
           {review > 0 && (
             <WelcomeRow
-              badge={<span className={cx(COUNT, 'bg-brand-light text-indigo-200')}>{review}</span>}
+              badge={<span className={cx(COUNT, 'bg-brand-light text-base text-indigo-200')}>{review}</span>}
               label={review === 1 ? 'New transaction' : 'New transactions'}
               action={
                 // Spending's card-stack review; `href` wins over `to` while /review isn't in this branch's router.
@@ -96,7 +99,7 @@ function WelcomeCard({ review, overspent, rta }: { review: number; overspent: nu
           )}
           {overspent > 0 && (
             <WelcomeRow
-              badge={<span className={cx(COUNT, 'bg-red-900 text-red-100')}>{overspent}</span>}
+              badge={<span className={cx(COUNT, 'bg-red-900 text-base text-red-100')}>{overspent}</span>}
               label={overspent === 1 ? 'Overspent category' : 'Overspent categories'}
               action={
                 <Link to="/budget" search={{ filter: 'overspent' }} className={ACTION}>
@@ -108,7 +111,7 @@ function WelcomeCard({ review, overspent, rta }: { review: number; overspent: nu
           {rta !== 0 && (
             <WelcomeRow
               badge={
-                <span data-testid="home-rta" className={cx(COUNT, 'px-2.5', RTA_PILL[rtaTone(rta)])}>
+                <span data-testid="home-rta" className={cx(COUNT, 'text-[15px]', RTA_PILL[rtaTone(rta)])}>
                   {formatMoney(rta)}
                 </span>
               }

@@ -2,9 +2,8 @@ import { and, eq, gte, inArray, isNotNull, lte, not, or, sql } from 'drizzle-orm
 import { daysInMonth, type IsoDate, type Month, monthOf, monthRange } from '../../engine';
 import type { CategorySpendingDto, ReportMonthDto, ReportsDto } from '../../shared/api/reports';
 import { uncategorizedActivity } from '../budget/budget-input';
-import { budgetStartMonth } from '../budget/assignments';
 import type { Executor } from '../db/client';
-import { category, ledgerLine } from '../db/schema';
+import { appUser, category, ledgerLine } from '../db/schema';
 import { ageOfMoney } from './age-of-money';
 
 const total = sql<number>`sum(${ledgerLine.amountBase})::bigint`;
@@ -118,8 +117,9 @@ export async function loadReports(db: Executor, from: Month, to: Month, today: I
     await cashFlows(db, today),
     months.map((month) => monthEnd(month, today)),
   );
+  const [user] = await db.select({ start: appUser.budgetStartMonth }).from(appUser);
   return {
-    startMonth: await budgetStartMonth(db),
+    startMonth: monthOf(user!.start),
     currentMonth: monthOf(today),
     months: months.map(
       (month, i): ReportMonthDto => ({

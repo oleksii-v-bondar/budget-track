@@ -25,8 +25,9 @@ interface BarChartProps {
   bottomLabel: string;
   /** The highlighted column (this month): its label in indigo and a dashed line through it. */
   current?: number;
-  /** The dashed line's colour through this month. */
+  /** The dashed line's colour through this month, and its point's. */
   currentClassName?: string;
+  currentPointClassName?: string;
   /** A labelled marker over one column, e.g. "Started Plan". */
   marker?: { index: number; label: string };
   /** Connect the columns' points with a line. */
@@ -48,6 +49,7 @@ export function BarChart({
   bottomLabel,
   current,
   currentClassName = 'border-brand/60',
+  currentPointClassName = 'bg-indigo-200',
   marker,
   line = false,
   barClassName = 'w-1/3 max-w-6',
@@ -66,18 +68,6 @@ export function BarChart({
   return (
     <div className={cx('relative pr-14', marker && 'pt-9')}>
       <div className="relative h-36 border-y border-line">
-        {marker && (
-          <>
-            {dashed(marker.index, 'border-brand/70')}
-            <span
-              className="absolute -top-8 -translate-x-1/2 rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-white"
-              style={{ left: `${x(marker.index)}%` }}
-            >
-              {marker.label}
-            </span>
-          </>
-        )}
-        {current !== undefined && current >= 0 && current !== marker?.index && dashed(current, currentClassName)}
         <div className="absolute inset-0 flex">
           {columns.map((column) => (
             <div
@@ -96,6 +86,19 @@ export function BarChart({
             </div>
           ))}
         </div>
+        {/* Over the bars, as in YNAB's charts. */}
+        {marker && (
+          <>
+            {dashed(marker.index, 'border-brand/70')}
+            <span
+              className="absolute -top-8 -translate-x-1/2 rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-white"
+              style={{ left: `${x(marker.index)}%` }}
+            >
+              {marker.label}
+            </span>
+          </>
+        )}
+        {current !== undefined && current >= 0 && current !== marker?.index && dashed(current, currentClassName)}
         {line && points.length > 1 && (
           <svg
             aria-hidden="true"
@@ -119,7 +122,7 @@ export function BarChart({
               aria-hidden="true"
               className={cx(
                 'absolute size-3 -translate-x-1/2 translate-y-1/2 rounded-full ring-4 ring-white/20',
-                p.i === current ? 'bg-indigo-200' : 'bg-white',
+                p.i === current ? currentPointClassName : 'bg-white',
               )}
               style={{ left: `${p.x}%`, bottom: `${p.y}%` }}
             />

@@ -201,18 +201,16 @@ export function BankSection() {
         >
           {c.bank.slice(0, 1).toUpperCase()}
         </span>
-        <span className="min-w-0 flex-1">
-          <h3 id={`bank-${c.id}`} className="truncate text-[17px] font-semibold">
-            {c.bank}
-          </h3>
-          <span className="block text-sm text-muted">
-            {c.status === 'active' ? `Valid until ${dateOf(c.validUntil)}` : 'The consent has ended: reconnect to keep syncing.'}
-          </span>
-        </span>
+        <h3 id={`bank-${c.id}`} className="min-w-0 flex-1 truncate text-[17px] font-semibold">
+          {c.bank}
+        </h3>
         <Pill tone={c.status === 'active' ? 'green' : 'red'} className="text-sm">
           {c.status === 'active' ? 'Active' : 'Reconnect needed'}
         </Pill>
       </div>
+      <p className="px-5 pt-2 text-sm text-muted">
+        {c.status === 'active' ? `Valid until ${dateOf(c.validUntil)}` : 'The consent has ended: reconnect to keep syncing.'}
+      </p>
       <div className="flex flex-col gap-3 px-5 py-4">
         {c.accounts.length === 0 && <p className="text-sm text-muted">The bank shared no accounts.</p>}
         {c.accounts.map((bank) => (
@@ -293,13 +291,7 @@ export function BankSection() {
             Sync now
           </Button>
         )}
-        <Button
-          block
-          variant="secondary"
-          mutating
-          className="min-h-13 text-[17px] text-brand ring-0"
-          onClick={() => setPicking(true)}
-        >
+        <Button block variant="ghost" mutating className="min-h-13 bg-surface text-[17px]" onClick={() => setPicking(true)}>
           Connect bank
         </Button>
       </div>

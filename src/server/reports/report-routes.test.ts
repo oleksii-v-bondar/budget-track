@@ -48,7 +48,8 @@ describe('GET /api/reports', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as ReportsDto;
     expect(body).toEqual({
-      startMonth: '2026-09',
+      // The budget was set up in November; the accounts' history goes back to September.
+      startMonth: '2026-11',
       currentMonth: '2026-11',
       months: [
         { month: '2026-08', income: 0, spending: [], assets: 0, debts: 0, ageOfMoney: null },

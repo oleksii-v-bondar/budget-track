@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
-import { monthRange } from '../../engine/dates';
+import { addMonths, monthRange } from '../../engine/dates';
 import { formatMoney, formatMonth, thisMonth } from '../lib/format';
 import { BackLink, ScreenHeader } from '../shell/screen-header';
 import { cx } from '../ui/cx';
@@ -114,7 +114,9 @@ export function BreakdownScreen() {
       {({ months, startMonth }) => {
         const categories = reportSpending(months).map((c, i) => ({ ...c, color: colorAt(i) }));
         const total = categories.reduce((sum, c) => sum + c.spent, 0);
-        const first = startMonth < current ? startMonth : current;
+        // The last 12 months, and back to the plan's start.
+        const yearAgo = addMonths(current, -11);
+        const first = startMonth < yearAgo ? startMonth : yearAgo;
         const monthOptions = monthRange(first, current)
           .reverse()
           .map((m) => ({ value: m, label: formatMonth(m) }));
